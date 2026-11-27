@@ -1,0 +1,128 @@
+[
+ {
+  "slug": "scotiabank",
+  "nombre": "Scotiabank",
+  "cliente": "Scotiabank",
+  "w": 156,
+  "h": 22
+ },
+ {
+  "slug": "itau",
+  "nombre": "Itaú",
+  "cliente": "Banco Itaú",
+  "w": 54,
+  "h": 54
+ },
+ {
+  "slug": "bci",
+  "nombre": "Bci",
+  "cliente": "Banco Crédito Inversiones",
+  "w": 110,
+  "h": 51
+ },
+ {
+  "slug": "banco-de-chile",
+  "nombre": "Banco de Chile",
+  "cliente": "Banco de Chile",
+  "w": 156,
+  "h": 26
+ },
+ {
+  "slug": "albemarle",
+  "nombre": "Albemarle",
+  "cliente": "Albemarle Ltda",
+  "w": 156,
+  "h": 24
+ },
+ {
+  "slug": "morales-besa",
+  "nombre": "Morales & Besa",
+  "cliente": "Morales & Besa Abogados Ltda.",
+  "w": 156,
+  "h": 12
+ },
+ {
+  "slug": "cruz-abogados",
+  "nombre": "Cruz Abogados",
+  "cliente": "Cruz & Cía Abogados",
+  "w": 54,
+  "h": 54
+ },
+ {
+  "slug": "skechers",
+  "nombre": "Skechers",
+  "cliente": "Skechers",
+  "w": 156,
+  "h": 14
+ },
+ {
+  "slug": "bice",
+  "nombre": "BICE",
+  "cliente": "Banco BICE",
+  "w": 156,
+  "h": 33
+ },
+ {
+  "slug": "jpmorgan-chase",
+  "nombre": "JPMorgan Chase",
+  "cliente": "JP Morgan Chase",
+  "w": 156,
+  "h": 26
+ },
+ {
+  "slug": "komatsu",
+  "nombre": "Komatsu",
+  "cliente": "Komatsu-Arrienda Chile S.A.",
+  "w": 156,
+  "h": 30
+ },
+ {
+  "slug": "mattel",
+  "nombre": "Mattel",
+  "cliente": "Mattel Chile S.A.",
+  "w": 55,
+  "h": 54
+ },
+ {
+  "slug": "sc-johnson",
+  "nombre": "SC Johnson",
+  "cliente": "S.C. Johnson & Son Chile Ltda.",
+  "w": 130,
+  "h": 43
+ },
+ {
+  "slug": "afp-cuprum",
+  "nombre": "AFP Cuprum",
+  "cliente": "AFP CUPRUM S. A.",
+  "w": 130,
+  "h": 43
+ },
+ {
+  "slug": "uniacc",
+  "nombre": "UNIACC",
+  "cliente": "UNIACC",
+  "w": 106,
+  "h": 53
+ },
+ {
+  "slug": "los-heroes",
+  "nombre": "Los Héroes",
+  "cliente": "Caja Compensación Los Héroes",
+  "w": 122,
+  "h": 46
+ },
+ {
+  "slug": "lapiz-lopez",
+  "nombre": "Lápiz López",
+  "cliente": "Lápiz López",
+  "w": 54,
+  "h": 54
+ },
+ {
+  "slug": "feria-chilena-del-libro",
+  "nombre": "Feria Chilena del Libro",
+  "cliente": "Feria Chilena del Libro",
+  "w": 156,
+  "h": 22
+ }
+]

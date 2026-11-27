@@ -1,0 +1,357 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-padding-top: 5.5rem;
+}
+
+body {
+  @apply bg-white font-sans text-tinta antialiased;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-weight: 600;
+  letter-spacing: -0.02em;
+  line-height: 1.08;
+  text-wrap: balance;
+}
+
+p {
+  text-wrap: pretty;
+}
+
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+}
+
+::selection {
+  background: #1e3a8a;
+  color: #fff;
+}
+
+@layer components {
+  .pagina {
+    @apply mx-auto w-full max-w-pagina px-5 md:px-8;
+  }
+
+  .t-display {
+    font-size: clamp(2.5rem, 6.2vw, 4.75rem);
+    line-height: 1;
+    letter-spacing: -0.03em;
+  }
+
+  .t-titulo {
+    font-size: clamp(1.75rem, 3.4vw, 2.625rem);
+  }
+
+  .t-bajada {
+    @apply text-gris;
+    font-size: clamp(1.125rem, 1.6vw, 1.3125rem);
+    line-height: 1.5;
+  }
+
+  .boton {
+    @apply inline-flex items-center justify-center rounded-[2px] bg-azul px-6 py-3.5 text-base font-medium text-white transition-colors hover:bg-marino;
+  }
+
+  .boton-claro {
+    @apply inline-flex items-center justify-center rounded-[2px] bg-white px-6 py-3.5 text-base font-medium text-marino transition-colors hover:bg-niebla;
+  }
+
+  .enlace {
+    @apply underline decoration-azul decoration-2 underline-offset-4 hover:text-azul;
+  }
+
+  .seccion {
+    @apply py-16 md:py-24;
+  }
+}
+
+/* ------------------------------------------------------------ intranet */
+@layer components {
+  .campo {
+    @apply block w-full rounded-[2px] border border-linea bg-white px-3.5 py-2.5 text-base text-tinta placeholder:text-gris/70 focus:border-azul;
+  }
+  .campo-archivo {
+    @apply block w-full text-sm text-gris file:mr-3 file:rounded-[2px] file:border file:border-linea file:bg-white file:px-3 file:py-2 file:text-sm file:text-tinta;
+  }
+  .btn-secundario {
+    @apply inline-flex items-center justify-center rounded-[2px] border border-linea bg-white px-3 py-1.5 text-sm text-tinta transition-colors hover:border-tinta disabled:opacity-40;
+  }
+  .btn-icono {
+    @apply inline-flex h-8 w-8 items-center justify-center rounded-[2px] border border-linea bg-white text-sm transition-colors hover:border-tinta disabled:opacity-30;
+  }
+  .btn-peligro {
+    @apply inline-flex items-center justify-center rounded-[2px] border border-linea bg-white px-3 py-1.5 text-sm text-[#B42318] transition-colors hover:border-[#B42318] disabled:opacity-40;
+  }
+  .btn-peligro-activo {
+    @apply inline-flex items-center justify-center rounded-[2px] border border-[#B42318] bg-[#B42318] px-3 py-1.5 text-sm text-white;
+  }
+  .aviso-error {
+    @apply border-l-2 border-[#B42318] bg-[#FEF3F2] px-3 py-2 text-sm text-[#7A271A];
+  }
+  .aviso-ok {
+    @apply border-l-2 border-[#067647] bg-[#ECFDF3] px-3 py-2 text-sm text-[#054F31];
+  }
+  .etiqueta-foto {
+    @apply rounded-[2px] bg-tinta/85 px-2 py-0.5 text-xs text-white;
+  }
+  .boton:disabled {
+    @apply opacity-60;
+  }
+}
+
+/* ------------------------------------------------------------ menú móvil */
+.menu > summary {
+  list-style: none;
+  cursor: pointer;
+}
+.menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* ------------------------------------------------------------ ficha de obra */
+.ficha {
+  @apply grid grid-cols-2 border-t border-tinta md:grid-cols-4;
+}
+.ficha > div {
+  @apply border-b border-linea py-4 pr-4;
+}
+.ficha dt {
+  @apply text-sm text-gris;
+}
+.ficha dd {
+  @apply mt-1 text-xl font-medium;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ------------------------------------------------------------ logos de clientes */
+.logos {
+  @apply grid grid-cols-3 items-center justify-items-center gap-x-5 gap-y-7 md:grid-cols-4 md:gap-x-6 md:gap-y-9 lg:grid-cols-6;
+}
+.logos li {
+  @apply flex h-12 w-full items-center justify-center md:h-14;
+}
+@media (min-width: 1024px) {
+  .logos-angosto {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+.logos img {
+  max-width: 100%;
+  height: auto;
+}
+
+.cinta {
+  overflow: hidden;
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent);
+}
+.cinta-pista {
+  display: flex;
+  align-items: center;
+  width: max-content;
+  animation: cinta 55s linear infinite;
+}
+.cinta-pista li {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 3.5rem;
+  padding: 0 1.75rem; /* padding y no gap: así el -50% calza exacto */
+}
+@media (min-width: 768px) {
+  .cinta-pista li {
+    padding: 0 2.5rem;
+  }
+}
+.cinta:hover .cinta-pista {
+  animation-play-state: paused;
+}
+@keyframes cinta {
+  to {
+    transform: translateX(-50%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cinta {
+    overflow-x: auto;
+  }
+  .cinta-pista {
+    animation: none;
+  }
+}
+
+/* ------------------------------------------------------------ cifras */
+.cifras {
+  @apply grid grid-cols-2 gap-x-8 gap-y-10;
+}
+.cifras > div {
+  @apply flex flex-col-reverse justify-end;
+}
+.cifras dd {
+  font-size: clamp(2.25rem, 4.6vw, 3.5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-variant-numeric: tabular-nums;
+}
+.cifras dt {
+  @apply mt-2 text-gris;
+}
+
+.etiqueta {
+  @apply rounded-[2px] border border-linea px-3 py-1.5;
+  font-size: 0.9375rem;
+}
+
+/* ------------------------------------------------------------ registro de obras */
+.tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.tabla th {
+  @apply border-b border-tinta py-3 pr-4 text-left text-sm font-medium text-gris;
+}
+.tabla td {
+  @apply border-b border-linea py-3 pr-4 align-top;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+.tabla .num {
+  text-align: right;
+  white-space: nowrap;
+}
+.tabla th:last-child,
+.tabla td:last-child {
+  padding-right: 0;
+}
+.tabla td.c-anio {
+  @apply text-gris;
+}
+.tabla td.c-cliente {
+  @apply font-medium;
+}
+.tabla a {
+  @apply underline decoration-azul decoration-2 underline-offset-4 hover:text-azul;
+}
+
+.filtro {
+  @apply rounded-[2px] border border-linea px-3.5 py-2 text-sm text-tinta transition-colors hover:border-tinta;
+}
+.filtro[aria-pressed='true'] {
+  @apply border-tinta bg-tinta text-white;
+}
+
+@media screen and (max-width: 767px) {
+  .registro thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  .registro tr {
+    display: grid;
+    grid-template-columns: 3rem 1fr auto;
+    column-gap: 0.75rem;
+    row-gap: 0.125rem;
+    @apply border-b border-linea py-3;
+  }
+  .registro td {
+    border: 0;
+    padding: 0;
+  }
+  .registro td.c-anio {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+  }
+  .registro td.c-cliente {
+    grid-column: 2;
+    grid-row: 1;
+  }
+  .registro td.c-m2 {
+    grid-column: 3;
+    grid-row: 1;
+  }
+  .registro td.c-obra {
+    grid-column: 2 / span 2;
+    grid-row: 2;
+    @apply text-gris;
+  }
+  .registro td.c-comuna {
+    grid-column: 2;
+    grid-row: 3;
+    @apply text-sm text-gris;
+    text-align: left;
+  }
+  .registro td.c-plazo {
+    grid-column: 3;
+    grid-row: 3;
+    @apply text-sm text-gris;
+  }
+}
+
+.registro tr[hidden] {
+  display: none;
+}
+
+/* ------------------------------------------------------------ impresión y PDF */
+.solo-print {
+  display: none;
+}
+
+@media print {
+  @page {
+    size: A4;
+    margin: 14mm 12mm 16mm;
+  }
+  html {
+    font-size: 13px;
+  }
+  body {
+    font-size: 1rem;
+  }
+  .no-print {
+    display: none !important;
+  }
+  .solo-print {
+    display: block;
+  }
+  .pagina {
+    max-width: none;
+    padding-left: 0;
+    padding-right: 0;
+  }
+  .t-display {
+    font-size: 2.4rem;
+  }
+  .tabla td {
+    padding-top: 0.45rem;
+    padding-bottom: 0.45rem;
+    font-size: 0.92rem;
+  }
+  .tabla thead {
+    display: table-header-group;
+  }
+  .tabla tr {
+    break-inside: avoid;
+  }
+  .tabla a {
+    text-decoration: none;
+    color: inherit;
+  }
+}

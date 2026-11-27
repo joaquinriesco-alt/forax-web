@@ -1,0 +1,24 @@
+# FORAX
+
+> Constructora chilena de habilitaciones. Desde 1985 entrega oficinas corporativas,
+> sucursales bancarias y locales comerciales para bancos, estudios de abogados,
+> empresas de telecomunicaciones y marcas de retail. Trabaja solo para empresas.
+
+## Qué hace
+- Habilitación y remodelación de oficinas corporativas
+- Habilitación y remodelación de sucursales bancarias
+- Habilitación de locales comerciales y tiendas
+
+## Páginas
+- https://forax.cl/ — Inicio
+- https://forax.cl/obras/ — Obras con fotos y registro completo de obras desde 1985
+- https://forax.cl/servicios/ — Servicios
+- https://forax.cl/servicios/oficinas-corporativas/
+- https://forax.cl/servicios/sucursales-bancarias/
+- https://forax.cl/servicios/locales-comerciales/
+- https://forax.cl/quienes-somos/ — Historia y forma de trabajo
+- https://forax.cl/contacto/ — Contacto
+
+## Contacto
+- Correo: contacto@forax.cl
+- WhatsApp: +56 9 9218 0727

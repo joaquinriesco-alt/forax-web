@@ -1,0 +1,680 @@
+[
+ {
+  "slug": "scotiabank-business-center-torre-titanium",
+  "titulo": "Business Center Torre Titanium",
+  "cliente": "Scotiabank",
+  "clienteSlug": "scotiabank",
+  "tipo": "Oficinas corporativas",
+  "ubicacion": "Torre Titanium, Las Condes",
+  "comuna": "Las Condes",
+  "anio": 2025,
+  "anios": [
+   2025
+  ],
+  "m2": 480,
+  "plazoDias": 90,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Piso 4 Business Center Torre Titanium",
+    "anio": 2025,
+    "m2": 480,
+    "plazoDias": 90
+   }
+  ],
+  "alcance": [
+   "Tabiquería",
+   "Cielos",
+   "Alfombra",
+   "Pintura",
+   "Mobiliario corporativo"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1617,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 3,
+    "w": 1209,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1209
+    ]
+   }
+  ],
+  "registro": [
+   159
+  ]
+ },
+ {
+  "slug": "scotiabank-santiago-centro",
+  "titulo": "Sucursal Santiago Centro",
+  "cliente": "Scotiabank",
+  "clienteSlug": "scotiabank",
+  "tipo": "Sucursales bancarias",
+  "ubicacion": "Santiago Centro",
+  "comuna": "Santiago",
+  "anio": 2020,
+  "anios": [
+   2020
+  ],
+  "m2": 1120,
+  "plazoDias": 180,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Sucursal Santiago Centro",
+    "anio": 2020,
+    "m2": 1120,
+    "plazoDias": 180
+   }
+  ],
+  "alcance": [
+   "Fachada",
+   "Cielos",
+   "Pintura",
+   "Iluminación",
+   "Mobiliario de marca"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1209,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1209
+    ]
+   },
+   {
+    "n": 3,
+    "w": 622,
+    "h": 769,
+    "anchos": [
+     480,
+     622
+    ]
+   }
+  ],
+  "registro": [
+   155
+  ]
+ },
+ {
+  "slug": "morales-besa-abogados",
+  "titulo": "Oficinas Morales & Besa",
+  "cliente": "Morales & Besa Abogados Ltda.",
+  "clienteSlug": "morales-besa-abogados-ltda",
+  "tipo": "Oficinas corporativas",
+  "ubicacion": "Isidora Goyenechea 4700, Las Condes",
+  "comuna": "Las Condes",
+  "anio": 2015,
+  "anios": [
+   2015
+  ],
+  "m2": 1600,
+  "plazoDias": 210,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Pisos 18-20, Isidora Goyenechea 4700",
+    "anio": 2015,
+    "m2": 1600,
+    "plazoDias": 210
+   }
+  ],
+  "alcance": [
+   "Remodelación de pisos 18 a 20",
+   "Carpintería",
+   "Cielos",
+   "Iluminación",
+   "Mobiliario"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1616,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1209,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1209
+    ]
+   },
+   {
+    "n": 3,
+    "w": 1616,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   }
+  ],
+  "registro": [
+   140
+  ]
+ },
+ {
+  "slug": "correa-gubbins-abogados",
+  "titulo": "Oficinas Correa Gubbins",
+  "cliente": "Correa Gubbins Abogados",
+  "clienteSlug": "correa-gubbins-abogados",
+  "tipo": "Oficinas corporativas",
+  "ubicacion": "Apoquindo 3500, Las Condes",
+  "comuna": "Las Condes",
+  "anio": 2015,
+  "anios": [
+   2015
+  ],
+  "m2": 820,
+  "plazoDias": 180,
+  "etapas": [
+   {
+    "trabajo": "Habilitación y Remodelación Pisos 9 y 11, Apoquindo 3500",
+    "anio": 2015,
+    "m2": 820,
+    "plazoDias": 180
+   }
+  ],
+  "alcance": [
+   "Habilitación de pisos 9 y 11",
+   "Carpintería",
+   "Cielos",
+   "Iluminación",
+   "Mobiliario"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 3,
+    "w": 1208,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1208
+    ]
+   }
+  ],
+  "registro": [
+   137
+  ]
+ },
+ {
+  "slug": "albemarle-isidora-goyenechea-3162",
+  "titulo": "Oficinas Albemarle",
+  "cliente": "Albemarle Ltda",
+  "clienteSlug": "albemarle-ltda",
+  "tipo": "Oficinas corporativas",
+  "ubicacion": "Isidora Goyenechea 3162, Las Condes",
+  "comuna": "Las Condes",
+  "anio": 2018,
+  "anios": [
+   2016,
+   2017,
+   2018
+  ],
+  "m2": 808,
+  "plazoDias": null,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Piso 10, Edificio Isidora Goyenechea 3162",
+    "anio": 2016,
+    "m2": 234,
+    "plazoDias": 90
+   },
+   {
+    "trabajo": "Remodelación Pisos 2 y 13, Edificio Isidora Goyenechea 3162",
+    "anio": 2017,
+    "m2": 361,
+    "plazoDias": 150
+   },
+   {
+    "trabajo": "Remodelación Piso 12, Edificio Isidora Goyenechea 3162",
+    "anio": 2018,
+    "m2": 213,
+    "plazoDias": 120
+   }
+  ],
+  "alcance": [
+   "Pisos 2, 10, 12 y 13",
+   "Tabiquería",
+   "Carpintería",
+   "Cielos",
+   "Iluminación"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 3,
+    "w": 1209,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1209
+    ]
+   }
+  ],
+  "registro": [
+   143,
+   146,
+   147
+  ]
+ },
+ {
+  "slug": "cruz-cia-abogados",
+  "titulo": "Oficinas Cruz & Cía",
+  "cliente": "Cruz & Cía Abogados",
+  "clienteSlug": "cruz-cia-abogados",
+  "tipo": "Oficinas corporativas",
+  "ubicacion": "Edificio Costanera I, Las Condes",
+  "comuna": "Las Condes",
+  "anio": 2017,
+  "anios": [
+   2017
+  ],
+  "m2": 382,
+  "plazoDias": 120,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Piso 5, Edificio Costanera I",
+    "anio": 2017,
+    "m2": 382,
+    "plazoDias": 120
+   }
+  ],
+  "alcance": [
+   "Remodelación de piso 5",
+   "Carpintería",
+   "Cielos",
+   "Iluminación",
+   "Mobiliario"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1208,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1208
+    ]
+   }
+  ],
+  "registro": [
+   145
+  ]
+ },
+ {
+  "slug": "scotiabank-vitacura",
+  "titulo": "Sucursal Vitacura",
+  "cliente": "Scotiabank",
+  "clienteSlug": "scotiabank",
+  "tipo": "Sucursales bancarias",
+  "ubicacion": "Vitacura",
+  "comuna": "Vitacura",
+  "anio": 2018,
+  "anios": [
+   2018
+  ],
+  "m2": 250,
+  "plazoDias": 75,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Sucursal Vitacura",
+    "anio": 2018,
+    "m2": 250,
+    "plazoDias": 75
+   }
+  ],
+  "alcance": [
+   "Pintura",
+   "Cielos",
+   "Iluminación",
+   "Mobiliario",
+   "Estándares de marca"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   }
+  ],
+  "registro": [
+   149
+  ]
+ },
+ {
+  "slug": "scotiabank-cerrillos",
+  "titulo": "Sucursal Cerrillos",
+  "cliente": "Scotiabank",
+  "clienteSlug": "scotiabank",
+  "tipo": "Sucursales bancarias",
+  "ubicacion": "Cerrillos",
+  "comuna": "Cerrillos",
+  "anio": 2018,
+  "anios": [
+   2018
+  ],
+  "m2": 310,
+  "plazoDias": 60,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Sucursal Cerrillos",
+    "anio": 2018,
+    "m2": 310,
+    "plazoDias": 60
+   }
+  ],
+  "alcance": [
+   "Tabiquería",
+   "Pintura",
+   "Cielos",
+   "Mobiliario",
+   "Señalética"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 3,
+    "w": 1208,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1208
+    ]
+   }
+  ],
+  "registro": [
+   150
+  ]
+ },
+ {
+  "slug": "scotiabank-santa-maria-de-manquehue",
+  "titulo": "Sucursal Santa María de Manquehue",
+  "cliente": "Scotiabank",
+  "clienteSlug": "scotiabank",
+  "tipo": "Sucursales bancarias",
+  "ubicacion": "Vitacura",
+  "comuna": "Vitacura",
+  "anio": 2018,
+  "anios": [
+   2018
+  ],
+  "m2": 120,
+  "plazoDias": 45,
+  "etapas": [
+   {
+    "trabajo": "Remodelación Sucursal Santa María de Manquehue",
+    "anio": 2018,
+    "m2": 120,
+    "plazoDias": 45
+   }
+  ],
+  "alcance": [
+   "Pintura",
+   "Cielos",
+   "Iluminación",
+   "Mobiliario",
+   "Estándares de marca"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   },
+   {
+    "n": 3,
+    "w": 1208,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1208
+    ]
+   }
+  ],
+  "registro": [
+   148
+  ]
+ },
+ {
+  "slug": "scotiabank-renaca-alto",
+  "titulo": "Sucursal Reñaca Alto",
+  "cliente": "Scotiabank",
+  "clienteSlug": "scotiabank",
+  "tipo": "Sucursales bancarias",
+  "ubicacion": "Reñaca Alto, Viña del Mar",
+  "comuna": "Viña del Mar",
+  "anio": 2016,
+  "anios": [
+   2016
+  ],
+  "m2": 182,
+  "plazoDias": 60,
+  "etapas": [
+   {
+    "trabajo": "Habilitación Sucursal Reñaca Alto",
+    "anio": 2016,
+    "m2": 182,
+    "plazoDias": 60
+   }
+  ],
+  "alcance": [
+   "Habilitación completa",
+   "Mobiliario",
+   "Estándares de marca"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 1209,
+    "h": 2000,
+    "anchos": [
+     480,
+     960,
+     1209
+    ]
+   },
+   {
+    "n": 2,
+    "w": 1617,
+    "h": 1999,
+    "anchos": [
+     480,
+     960,
+     1600
+    ]
+   }
+  ],
+  "registro": [
+   141
+  ]
+ },
+ {
+  "slug": "banco-itau-vina-del-mar",
+  "titulo": "Sucursal Viña del Mar",
+  "cliente": "Banco Itaú",
+  "clienteSlug": "banco-itau",
+  "tipo": "Sucursales bancarias",
+  "ubicacion": "Viña del Mar",
+  "comuna": "Viña del Mar",
+  "anio": 2016,
+  "anios": [
+   2016
+  ],
+  "m2": 214,
+  "plazoDias": 75,
+  "etapas": [
+   {
+    "trabajo": "Habilitación Sucursal Viña del Mar 5",
+    "anio": 2016,
+    "m2": 214,
+    "plazoDias": 75
+   }
+  ],
+  "alcance": [
+   "Habilitación bancaria",
+   "Mobiliario",
+   "Cielos",
+   "Iluminación"
+  ],
+  "fotos": [
+   {
+    "n": 1,
+    "w": 2000,
+    "h": 1976,
+    "anchos": [
+     480,
+     960,
+     1600,
+     2000
+    ]
+   }
+  ],
+  "registro": [
+   142
+  ]
+ }
+]

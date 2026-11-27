@@ -1,0 +1,37 @@
+'use client';
+
+export type Respuesta = { ok?: boolean; error?: string; slug?: string };
+
+async function leer(r: Response): Promise<Respuesta> {
+  const j = (await r.json().catch(() => ({}))) as Respuesta;
+  if (r.status === 401) {
+    window.location.href = '/intranet/entrar/';
+    return { error: j.error ?? 'Tu sesión expiró.' };
+  }
+  if (!r.ok) return { error: j.error ?? 'Algo falló. Intenta de nuevo.' };
+  return j;
+}
+
+export async function accion(cuerpo: Record<string, unknown>): Promise<Respuesta> {
+  try {
+    const r = await fetch('/api/intranet/accion/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    return leer(r);
+  } catch {
+    return { error: 'Sin conexión. Revisa internet e intenta de nuevo.' };
+  }
+}
+
+export async function subir(campos: Record<string, string | File>): Promise<Respuesta> {
+  const form = new FormData();
+  for (const [k, v] of Object.entries(campos)) form.append(k, v);
+  try {
+    const r = await fetch('/api/intranet/subir/', { method: 'POST', body: form });
+    return leer(r);
+  } catch {
+    return { error: 'Sin conexión. Revisa internet e intenta de nuevo.' };
+  }
+}
