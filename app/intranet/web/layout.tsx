@@ -10,7 +10,8 @@ export default function LayoutWeb({ children }: { children: React.ReactNode }) {
           { href: '/intranet/web/registro/', texto: 'Registro de obras' },
           { href: '/intranet/web/fichas/', texto: 'Fichas con fotos' },
           { href: '/intranet/web/portada/', texto: 'Portada' },
-          { href: '/intranet/web/logos/', texto: 'Logos' },
+          { href: '/intranet/web/logos/', texto: 'Logos de clientes' },
+          { href: '/intranet/web/sitio/', texto: 'Logo y contacto' },
         ]}
       />
       <div className="mt-10">{children}</div>

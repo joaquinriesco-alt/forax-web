@@ -16,6 +16,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { clientesDe, obrasQueRepiten, recientes, resumen, type Destacada, type Foto, type Logo, type Obra } from './obras';
+import { completarSitio, SITIO_INICIAL, type DatosSitio, type Sitio } from './sitio';
 import registroSemilla from '@/content/obras.json';
 import destacadasSemilla from '@/content/destacadas.json';
 import logosSemilla from '@/content/logos.json';
@@ -49,6 +50,8 @@ export type Contenido = {
   logos: Logo[];
   /** Fotos que van rotando en el inicio, en orden. */
   portadas: Portada[];
+  /** Logo, correo, WhatsApp, agenda y redes. Si falta, valen los de lib/site.ts. */
+  sitio?: Sitio;
 };
 
 // ------------------------------------------------------------------ lectura
@@ -81,6 +84,13 @@ function migrar(v1: { obras?: ObraGuardada[]; logos?: Logo[]; portada?: Portada 
     }
   }
   return { version: 2, registro: v1.registro ?? (registroSemilla as Obra[]), obras, logos: v1.logos ?? [], portadas };
+}
+
+// ------------------------------------------------------------------ datos del sitio
+
+/** Logo, correo, WhatsApp y enlaces tal como se muestran en toda la web. */
+export function datosSitio(): DatosSitio {
+  return completarSitio({ ...SITIO_INICIAL, ...(leerContenido().sitio ?? {}) });
 }
 
 // ------------------------------------------------------------------ registro

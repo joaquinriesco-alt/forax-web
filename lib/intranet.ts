@@ -1,7 +1,8 @@
 // Cambios que hace la intranet. Cada función lee el contenido, lo modifica y lo guarda
 // dentro de un bloqueo, así dos cambios simultáneos no se pisan. Solo servidor.
 import { conBloqueo, guardarContenido, leerContenido, MAX_PORTADAS, type Contenido, type ObraGuardada, type Portada } from './contenido';
-import { asegurarOg, borrarFoto, borrarLogo, guardarFoto, guardarLogo } from './imagenes';
+import { asegurarOg, borrarFoto, borrarLogo, borrarMarca, guardarFoto, guardarLogo, guardarMarca } from './imagenes';
+import { normalizarWhatsapp, SITIO_INICIAL, type Sitio } from './sitio';
 import { RUBROS, slugDe, TIPOS, type Obra } from './obras';
 
 export class ErrorIntranet extends Error {}
@@ -327,6 +328,73 @@ export function cambiarLogo(slug: string, accion: 'izq' | 'der' | 'ocultar' | 'm
       borrarLogo(c.logos[i].archivo);
       c.logos.splice(i, 1);
     }
+    await cerrar(c);
+  });
+}
+
+// ------------------------------------------------------------------ logo y contacto del sitio
+
+export type CamposSitio = { email: string; whatsapp: string; agenda: string; linkedin: string; instagram: string };
+
+function enlace(v: unknown, nombre: string): string {
+  const t = String(v ?? '').trim();
+  if (!t) return '';
+  let u: URL;
+  try {
+    u = new URL(t.startsWith('http') ? t : `https://${t}`);
+  } catch {
+    throw new ErrorIntranet(`Revisa el enlace de ${nombre}.`);
+  }
+  if (u.protocol !== 'https:' && u.protocol !== 'http:') throw new ErrorIntranet(`Revisa el enlace de ${nombre}.`);
+  return u.toString().slice(0, 300);
+}
+
+/** Cambia el correo, el WhatsApp y los enlaces. Se ven al instante en toda la web y en el PDF. */
+export function cambiarSitio(campos: CamposSitio) {
+  return conBloqueo(async () => {
+    const c = leerContenido();
+    const email = String(campos.email ?? '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) throw new ErrorIntranet('Revisa el correo.');
+    const whatsapp = normalizarWhatsapp(String(campos.whatsapp ?? ''));
+    if (!/^\d{10,15}$/.test(whatsapp)) throw new ErrorIntranet('Revisa el WhatsApp: escribe el número con código de país, por ejemplo +56 9 9218 0727.');
+    const actual = c.sitio ?? SITIO_INICIAL;
+    c.sitio = {
+      ...actual,
+      email,
+      whatsapp,
+      agenda: enlace(campos.agenda, 'la agenda'),
+      linkedin: enlace(campos.linkedin, 'LinkedIn'),
+      instagram: enlace(campos.instagram, 'Instagram'),
+    };
+    await cerrar(c);
+  });
+}
+
+/** Reemplaza el logo de FORAX en el encabezado, el pie, la intranet y el PDF. */
+export async function subirMarca(archivo: Buffer) {
+  let logo: Sitio['logo'];
+  try {
+    logo = await guardarMarca(archivo);
+  } catch (e) {
+    const m = e instanceof Error ? e.message : '';
+    throw new ErrorIntranet(/^(No se encontró|La imagen es muy chica|El logo tiene)/.test(m) ? m : 'No se pudo leer la imagen. Usa SVG, PNG, JPG o WebP.');
+  }
+  return conBloqueo(async () => {
+    const c = leerContenido();
+    const actual = c.sitio ?? SITIO_INICIAL;
+    if (actual.logo) borrarMarca(actual.logo.archivo);
+    c.sitio = { ...actual, logo };
+    await cerrar(c);
+  });
+}
+
+/** Vuelve a la marca de texto "FORAX.". */
+export function quitarMarca() {
+  return conBloqueo(async () => {
+    const c = leerContenido();
+    const actual = c.sitio ?? SITIO_INICIAL;
+    if (actual.logo) borrarMarca(actual.logo.archivo);
+    c.sitio = { ...actual, logo: null };
     await cerrar(c);
   });
 }

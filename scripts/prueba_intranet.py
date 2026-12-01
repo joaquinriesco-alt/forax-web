@@ -15,6 +15,7 @@ import re
 import subprocess
 import tempfile
 
+from PIL import Image
 from playwright.async_api import async_playwright
 
 B = os.environ.get('BASE', 'http://localhost:3100')
@@ -83,7 +84,7 @@ async def main():
         chk(await pg.locator('nav[aria-label=Intranet] a[aria-current=page]:has-text("Web")').count() == 1, 'menú principal con Web marcado')
         chk(await pg.locator('nav[aria-label=Intranet] a:has-text("Marketing")').count() == 1, 'menú principal con Marketing')
         sub = await pg.locator('nav[aria-label=Web] a').all_inner_texts()
-        chk(sub == ['Registro de obras', 'Fichas con fotos', 'Portada', 'Logos'], f'submenú de Web ({sub})')
+        chk(sub == ['Registro de obras', 'Fichas con fotos', 'Portada', 'Logos de clientes', 'Logo y contacto'], f'submenú de Web ({sub})')
         n = await pg.locator('table tbody tr').count()
         chk(n == 159, f'la tabla del registro muestra 159 obras ({n})')
         await pg.fill('input[type=search]', 'tobalaba tienda')
@@ -270,7 +271,7 @@ async def main():
         chk(datos()['obras'][-2]['slug'] == slug, 'subir una ficha cambia su orden')
 
         # 14. logos
-        await pg.click('nav[aria-label=Web] a:has-text("Logos")')
+        await pg.click('nav[aria-label=Web] a:has-text("Logos de clientes")')
         await pg.wait_for_url('**/intranet/web/logos/')
         await pg.fill('input[name=nombre]', 'Entel')
         await pg.select_option('select[name=cliente]', 'ENTEL PCS')
@@ -279,7 +280,6 @@ async def main():
         await pg.wait_for_selector('[role=status]:has-text("Logo subido")', timeout=30000)
         l = datos()['logos'][0]
         chk(l['nombre'] == 'Entel' and l['cliente'] == 'ENTEL PCS' and l['visible'], 'logo nuevo queda primero y asociado al cliente')
-        from PIL import Image
         im = Image.open(f'{DATA}/logos/{l["archivo"]}')
         px = [q for q in im.getdata() if q[3] > 200]
         grises = [q for q in px if abs(q[0] - 107) <= 8 and abs(q[2] - 128) <= 10]
@@ -291,6 +291,70 @@ async def main():
         await pg.locator('section[aria-labelledby=t-logos] ul li').nth(0).locator('button:has-text("¿Borrar?")').click()
         await pg.wait_for_timeout(800)
         chk(all(x['slug'] != 'entel' for x in datos()['logos']), 'borrar logo (dos pasos) lo elimina')
+
+        # 14b. logo y contacto del sitio
+        await pg.click('nav[aria-label=Web] a:has-text("Logo y contacto")')
+        await pg.wait_for_url('**/intranet/web/sitio/')
+        await pg.fill('input[name=email]', 'obras@forax.cl')
+        await pg.fill('input[name=whatsapp]', '9 8765 4321')
+        chk('+56 9 8765 4321' in await pg.inner_text('#ayuda-whatsapp'), 'el WhatsApp muestra cómo se va a ver')
+        await pg.fill('input[name=instagram]', '')
+        await pg.click('button:has-text("Guardar contacto")')
+        await pg.wait_for_selector('[role=status]:has-text("Ya cambió en toda la web")')
+        si = datos()['sitio']
+        chk(si['email'] == 'obras@forax.cl' and si['whatsapp'] == '56987654321' and si['instagram'] == '', f'guarda correo y WhatsApp ({si["whatsapp"]})')
+        await pub.goto(B + '/')
+        pie = await pub.inner_text('footer')
+        chk('WhatsApp +56 9 8765 4321' in pie and 'obras@forax.cl' in pie and 'Instagram' not in pie, 'el pie cambia y esconde el enlace vacío')
+        chk(await pub.locator('a[href="https://wa.me/56987654321"]').count() >= 2, 'los botones de WhatsApp apuntan al número nuevo')
+        ld = json.loads(await pub.inner_text('script[type="application/ld+json"]'))
+        chk(ld['telephone'] == '+56 9 8765 4321' and ld['email'] == 'obras@forax.cl', 'los datos para Google cambian')
+        await pub.goto(B + '/contacto/')
+        chk('obras@forax.cl' in await pub.inner_text('main') and await pub.locator('a[href="mailto:obras@forax.cl"]').count() >= 1, 'la página de contacto cambia')
+        r = await pub.request.get(B + '/llms.txt')
+        chk('obras@forax.cl' in await r.text(), 'llms.txt cambia')
+        r, txt, _ = await texto_pdf(pub)
+        chk('obras@forax.cl' in txt and '+56 9 8765 4321' in txt, 'el PDF cambia el contacto')
+        st, j = await api(pg, {'accion': 'sitio', 'email': 'malo', 'whatsapp': '56987654321', 'agenda': '', 'linkedin': '', 'instagram': ''})
+        chk(st == 400 and 'correo' in j['error'], 'rechaza un correo malo')
+        st, j = await api(pg, {'accion': 'sitio', 'email': 'a@forax.cl', 'whatsapp': '123', 'agenda': '', 'linkedin': '', 'instagram': ''})
+        chk(st == 400 and 'WhatsApp' in j['error'], 'rechaza un WhatsApp malo')
+        # logo: JPG con fondo blanco
+        await pg.set_input_files('input[name=logo]', f'{P}/logo-prueba.jpg')
+        await pg.wait_for_selector('[role=status]:has-text("Logo cambiado")', timeout=30000)
+        logo = datos()['sitio']['logo']
+        im = Image.open(f'{DATA}/marca/{logo["archivo"]}')
+        esquina = im.getpixel((0, 0))
+        chk(im.mode == 'RGBA' and esquina[3] < 30 and im.height == logo['h'] <= 160, f'el logo queda en PNG sin fondo ({im.size})')
+        await pub.goto(B + '/')
+        chk(logo['archivo'] in await pub.get_attribute('header img[alt=FORAX]', 'src'), 'el encabezado usa el logo nuevo')
+        chk(await pub.locator('footer img[alt=FORAX]').count() == 1, 'el pie usa el logo nuevo')
+        r = await pub.request.get(B + f'/media/marca/{logo["archivo"]}')
+        chk(r.status == 200 and r.headers['content-type'] == 'image/png', 'el logo se sirve como PNG')
+        await pg.reload()
+        chk(await pg.locator('header img[alt=FORAX]').count() == 1, 'la intranet usa el logo nuevo')
+        r, txt, _ = await texto_pdf(pub)
+        with tempfile.NamedTemporaryFile(suffix='.pdf') as f:
+            f.write(await r.body()); f.flush()
+            imgs = subprocess.run(['pdfimages', '-list', f.name], capture_output=True, text=True).stdout.strip().splitlines()
+        chk(len(imgs) >= 3, f'el PDF lleva el logo ({len(imgs) - 2} imagen)')
+        # logo en SVG reemplaza al anterior
+        viejo = logo['archivo']
+        await pg.set_input_files('input[name=logo]', f'{P}/marca.svg')
+        await pg.wait_for_selector('[role=status]:has-text("Logo cambiado")', timeout=30000)
+        logo = datos()['sitio']['logo']
+        chk(logo['archivo'] != viejo and not os.path.exists(f'{DATA}/marca/{viejo}') and logo['h'] == 160, f'un SVG reemplaza el logo y borra el anterior ({logo["w"]}x{logo["h"]})')
+        await pg.set_input_files('input[name=logo]', f'{P}/no-imagen.jpg')
+        await pg.wait_for_selector('.aviso-error')
+        chk('No se pudo leer' in await pg.inner_text('.aviso-error'), 'un archivo que no es imagen da error claro')
+        await pg.click('button:has-text("Volver a la marca de texto")')
+        await pg.click('button:has-text("Sí, quitar el logo")')
+        await pg.wait_for_selector('[role=status]:has-text("Volvió la marca de texto")')
+        chk(datos()['sitio']['logo'] is None and not os.path.exists(f'{DATA}/marca/{logo["archivo"]}'), 'quitar el logo vuelve a la marca de texto')
+        await pub.goto(B + '/')
+        chk(await pub.locator('header img[alt=FORAX]').count() == 0 and 'FORAX.' in await pub.inner_text('header'), 'el encabezado vuelve a FORAX.')
+        st, _ = await api(pg, {'accion': 'sitio', 'email': 'contacto@forax.cl', 'whatsapp': '+56 9 9218 0727', 'agenda': 'https://calendly.com/jrb-forax/30min', 'linkedin': 'https://www.linkedin.com/company/forax', 'instagram': 'https://www.instagram.com/foraxcl'})
+        chk(st == 200 and datos()['sitio']['whatsapp'] == '56992180727', 'vuelve al contacto original')
 
         # 15. marketing y rutas viejas
         await pg.click('nav[aria-label=Intranet] a:has-text("Marketing")')
@@ -337,7 +401,7 @@ async def main():
         chk(len(os.listdir(f'{DATA}/historial')) >= 10, 'guarda historial de versiones')
 
         # 18. páginas públicas
-        for ruta in ['/', '/obras/', '/registro/', '/servicios/', '/servicios/sucursales-bancarias/', '/servicios/locales-comerciales/', '/quienes-somos/', '/contacto/', '/sitemap.xml', '/robots.txt']:
+        for ruta in ['/', '/obras/', '/registro/', '/servicios/', '/servicios/sucursales-bancarias/', '/servicios/locales-comerciales/', '/quienes-somos/', '/contacto/', '/sitemap.xml', '/robots.txt', '/llms.txt']:
             r = await pub.request.get(B + ruta)
             if r.status != 200:
                 chk(False, f'{ruta} responde {r.status}')

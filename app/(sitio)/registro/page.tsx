@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { miles } from '@/lib/obras';
-import { registroReciente, totales as leerTotales } from '@/lib/contenido';
+import { datosSitio, registroReciente, totales as leerTotales } from '@/lib/contenido';
 import { SITIO } from '@/lib/site';
 import { Registro } from '@/components/Registro';
 import { Conversemos } from '@/components/Conversemos';
@@ -16,6 +16,7 @@ export function generateMetadata(): Metadata {
 
 export default function PaginaRegistro() {
   const totales = leerTotales();
+  const s = datosSitio();
   return (
     <>
       <section className="pagina pb-10 pt-10 md:pb-14 md:pt-16 print:pb-6 print:pt-0">
@@ -37,7 +38,7 @@ export default function PaginaRegistro() {
       <section className="pagina pb-16 md:pb-24">
         <Registro filas={registroReciente()} filtros id="registro" />
         <p className="solo-print mt-8 text-gris">
-          FORAX · {SITIO.telefono} · {SITIO.email} · forax.cl
+          FORAX · {s.telefono} · {s.email} · forax.cl
         </p>
       </section>
 

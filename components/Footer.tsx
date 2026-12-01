@@ -1,16 +1,17 @@
 import Link from 'next/link';
 import { NAV, SITIO } from '@/lib/site';
 import { servicios } from '@/lib/obras';
-import { totales as leerTotales } from '@/lib/contenido';
-import { Marca } from './Header';
+import { datosSitio, totales as leerTotales } from '@/lib/contenido';
+import { logoActual, Marca } from './Header';
 
 export function Footer() {
   const totales = leerTotales();
+  const s = datosSitio();
   return (
     <footer className="no-print border-t border-linea bg-niebla">
       <div className="pagina grid gap-10 py-14 md:grid-cols-12">
         <div className="md:col-span-5">
-          <Marca />
+          <Marca logo={logoActual()} />
           <p className="mt-4 max-w-sm text-gris">
             Constructora de habilitaciones. {totales.obras} obras entregadas desde {SITIO.fundacion} en oficinas,
             sucursales bancarias y locales comerciales.
@@ -57,25 +58,29 @@ export function Footer() {
           <h2 className="text-sm font-medium text-gris">Contacto</h2>
           <ul className="mt-3 space-y-2">
             <li>
-              <a href={SITIO.whatsapp} className="hover:text-azul">
-                WhatsApp {SITIO.telefono}
+              <a href={s.whatsappHref} className="hover:text-azul">
+                WhatsApp {s.telefono}
               </a>
             </li>
             <li>
-              <a href={`mailto:${SITIO.email}`} className="hover:text-azul">
-                {SITIO.email}
+              <a href={`mailto:${s.email}`} className="hover:text-azul">
+                {s.email}
               </a>
             </li>
-            <li>
-              <a href={SITIO.linkedin} className="hover:text-azul">
-                LinkedIn
-              </a>
-            </li>
-            <li>
-              <a href={SITIO.instagram} className="hover:text-azul">
-                Instagram
-              </a>
-            </li>
+            {s.linkedin && (
+              <li>
+                <a href={s.linkedin} className="hover:text-azul">
+                  LinkedIn
+                </a>
+              </li>
+            )}
+            {s.instagram && (
+              <li>
+                <a href={s.instagram} className="hover:text-azul">
+                  Instagram
+                </a>
+              </li>
+            )}
           </ul>
         </div>
       </div>

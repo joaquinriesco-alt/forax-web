@@ -1,6 +1,6 @@
-// Subida de una foto de obra o de un logo (un archivo por pedido).
+// Subida de una foto de obra, un logo de cliente o el logo de FORAX (un archivo por pedido).
 import { verificarPedido } from '@/lib/sesion';
-import { ErrorIntranet, subirFoto, subirLogo } from '@/lib/intranet';
+import { ErrorIntranet, subirFoto, subirLogo, subirMarca } from '@/lib/intranet';
 
 export const dynamic = 'force-dynamic';
 
@@ -19,6 +19,10 @@ export async function POST(req: Request) {
   }
   const buffer = Buffer.from(await archivo.arrayBuffer());
   try {
+    if (form.get('tipo') === 'marca') {
+      await subirMarca(buffer);
+      return Response.json({ ok: true });
+    }
     if (form.get('tipo') === 'logo') {
       await subirLogo(String(form.get('nombre') ?? ''), (form.get('cliente') as string) || null, buffer);
       return Response.json({ ok: true });

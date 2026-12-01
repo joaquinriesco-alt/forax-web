@@ -164,3 +164,65 @@ export async function guardarLogo(slugLogo: string, archivo: Buffer) {
 export function borrarLogo(archivo: string) {
   fs.rmSync(path.join(DATA_DIR, 'logos', path.basename(archivo)), { force: true });
 }
+
+// ------------------------------------------------------------------ logo de la empresa
+
+const ALTO_MARCA = 160; // px; en pantalla se ve a 28-32 px, así queda nítido en pantallas retina
+
+/**
+ * Logo de FORAX para el encabezado, el pie y el PDF. Acepta SVG, PNG, JPG o WebP y guarda un PNG
+ * con los colores originales, sin márgenes. Si la imagen no trae transparencia y su fondo es blanco,
+ * el blanco pasa a transparente para que se vea bien sobre el gris del pie.
+ */
+export async function guardarMarca(archivo: Buffer) {
+  const esSvg = /<svg[\s>]/i.test(archivo.subarray(0, 4096).toString('utf8'));
+  let img = sharp(archivo, { failOn: 'none', density: esSvg ? 600 : undefined }).rotate();
+  const meta = await img.metadata().catch(() => null);
+  if (!meta?.width || !meta?.height) throw new Error('El archivo no es una imagen.');
+  img = img.ensureAlpha();
+  const { data, info } = await img
+    .resize({ width: 3000, height: 3000, fit: 'inside', withoutEnlargement: true })
+    .raw()
+    .toBuffer({ resolveWithObject: true });
+  const { width: W, height: H } = info;
+
+  let transparentes = 0;
+  for (let i = 3; i < data.length; i += 4) if (data[i] < 128) transparentes++;
+  if (transparentes / (W * H) < 0.02) {
+    // Sin transparencia: si las esquinas son casi blancas, el blanco se vuelve transparente.
+    const esquinas = [0, W - 1, (H - 1) * W, H * W - 1].map((p) => data.subarray(p * 4, p * 4 + 3));
+    if (esquinas.every((c) => c[0] > 235 && c[1] > 235 && c[2] > 235)) {
+      for (let i = 0; i < data.length; i += 4) {
+        const m = Math.min(data[i], data[i + 1], data[i + 2]);
+        if (m > 235) data[i + 3] = Math.round(((255 - m) * 255) / 20);
+      }
+    }
+  }
+
+  const recortada = await sharp(data, { raw: { width: W, height: H, channels: 4 } })
+    .trim({ threshold: 10 })
+    .png()
+    .toBuffer({ resolveWithObject: true })
+    .catch(() => {
+      throw new Error('No se encontró el logo en la imagen. Prueba con un PNG sin fondo.');
+    });
+  if (recortada.info.height < 24 && !esSvg) throw new Error('La imagen es muy chica. Sube el logo de al menos 100 px de alto, o en SVG.');
+
+  const alto = Math.min(ALTO_MARCA, recortada.info.height * (esSvg ? 10 : 1));
+  const salida = await sharp(recortada.data)
+    .resize({ height: alto, width: alto * 8, fit: 'inside' })
+    .png({ compressionLevel: 9 })
+    .toBuffer({ resolveWithObject: true });
+  const proporcion = salida.info.width / salida.info.height;
+  if (proporcion > 10 || proporcion < 0.5) throw new Error('El logo tiene una forma muy rara para el encabezado. Recórtalo dejando solo la marca.');
+
+  const id = crypto.randomBytes(4).toString('hex');
+  const nombre = `logo-${id}.png`;
+  fs.mkdirSync(path.join(DATA_DIR, 'marca'), { recursive: true });
+  fs.writeFileSync(path.join(DATA_DIR, 'marca', nombre), salida.data);
+  return { archivo: nombre, w: salida.info.width, h: salida.info.height };
+}
+
+export function borrarMarca(archivo: string) {
+  fs.rmSync(path.join(DATA_DIR, 'marca', path.basename(archivo)), { force: true });
+}

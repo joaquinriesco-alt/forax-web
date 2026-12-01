@@ -1,4 +1,4 @@
-// Sirve las imágenes guardadas en la carpeta de datos (fotos, logos, og, posts).
+// Sirve las imágenes guardadas en la carpeta de datos (fotos, logos, og, posts, marca).
 import fs from 'node:fs';
 import path from 'node:path';
 import { DATA_DIR, leerContenido } from '@/lib/contenido';
@@ -10,7 +10,7 @@ const TIPOS: Record<string, string> = {
   '.jpg': 'image/jpeg',
   '.png': 'image/png',
 };
-const CARPETAS = new Set(['fotos', 'logos', 'og', 'posts']);
+const CARPETAS = new Set(['fotos', 'logos', 'og', 'posts', 'marca']);
 
 export function GET(_req: Request, { params }: { params: { ruta: string[] } }) {
   leerContenido(); // la primera visita crea la carpeta de datos si falta

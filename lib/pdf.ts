@@ -2,9 +2,9 @@
 // Se guarda en memoria hasta que cambie el registro. Solo servidor.
 import path from 'node:path';
 import PDFDocument from 'pdfkit';
-import { leerContenido } from './contenido';
+import { DATA_DIR, leerContenido, datosSitio, type Contenido } from './contenido';
 import { miles, recientes, resumen, type Obra } from './obras';
-import { SITIO } from './site';
+import type { DatosSitio } from './sitio';
 
 const FUENTES = path.join(process.cwd(), 'assets', 'fuentes');
 const F = {
@@ -22,17 +22,18 @@ const PIE = 34;
 
 type Columna = { titulo: string; ancho: number; derecha?: boolean; sangria?: number; valor: (o: Obra) => string };
 
-let cache: { registro: Obra[]; pdf: Buffer } | null = null;
+let cache: { contenido: Contenido; pdf: Buffer } | null = null;
 
 export async function pdfRegistro(): Promise<Buffer> {
-  const filas = leerContenido().registro;
-  if (cache && cache.registro === filas) return cache.pdf;
-  const pdf = await armar(recientes(filas));
-  cache = { registro: filas, pdf };
+  // Cualquier cambio en la intranet (registro, logo o contacto) arma uno nuevo.
+  const c = leerContenido();
+  if (cache && cache.contenido === c) return cache.pdf;
+  const pdf = await armar(recientes(c.registro), datosSitio());
+  cache = { contenido: c, pdf };
   return pdf;
 }
 
-function armar(filas: Obra[]): Promise<Buffer> {
+function armar(filas: Obra[], sitio: DatosSitio): Promise<Buffer> {
   const t = resumen(filas);
   const doc = new PDFDocument({
     size: 'A4',
@@ -58,9 +59,17 @@ function armar(filas: Obra[]): Promise<Buffer> {
   const PAD = 6;
 
   // Encabezado
-  doc.font(F.marca).fontSize(17).fillColor(C.marino).text('FORAX', MARGEN, MARGEN, { continued: true, characterSpacing: -0.4 });
-  doc.fillColor(C.azul).text('.');
-  doc.moveDown(1.6);
+  if (sitio.logo) {
+    const alto = 22;
+    const ancho = Math.min(160, (sitio.logo.w / sitio.logo.h) * alto);
+    doc.image(path.join(DATA_DIR, 'marca', sitio.logo.archivo), MARGEN, MARGEN, { fit: [ancho, alto], valign: 'center' });
+    doc.y = MARGEN + alto;
+    doc.moveDown(1.2);
+  } else {
+    doc.font(F.marca).fontSize(17).fillColor(C.marino).text('FORAX', MARGEN, MARGEN, { continued: true, characterSpacing: -0.4 });
+    doc.fillColor(C.azul).text('.');
+    doc.moveDown(1.6);
+  }
   doc.font(F.negrita).fontSize(26).fillColor(C.tinta).text(`Registro de obras, ${t.desde}–${t.hasta}`, { characterSpacing: -0.5 });
   doc.moveDown(0.5);
   doc
@@ -117,7 +126,7 @@ function armar(filas: Obra[]): Promise<Buffer> {
     .font(F.normal)
     .fontSize(9.5)
     .fillColor(C.gris)
-    .text(`FORAX · ${SITIO.telefono} · ${SITIO.email} · forax.cl`, MARGEN, doc.y);
+    .text(`FORAX · ${sitio.telefono} · ${sitio.email} · forax.cl`, MARGEN, doc.y);
 
   // Pie con número de página
   const rango = doc.bufferedPageRange();

@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/outfit';
 import './globals.css';
 import { SITIO } from '@/lib/site';
-import { portada } from '@/lib/contenido';
+import { datosSitio, portada } from '@/lib/contenido';
 import { ogSrc } from '@/lib/obras';
 
 const base: Metadata = {
@@ -33,26 +33,30 @@ export function generateMetadata(): Metadata {
 
 export const viewport: Viewport = { themeColor: '#ffffff' };
 
-const organizacion = {
-  '@context': 'https://schema.org',
-  '@type': 'GeneralContractor',
-  name: 'FORAX',
-  url: SITIO.url,
-  description: SITIO.descripcion,
-  foundingDate: String(SITIO.fundacion),
-  telephone: SITIO.telefono,
-  email: SITIO.email,
-  areaServed: { '@type': 'Country', name: 'Chile' },
-  address: { '@type': 'PostalAddress', addressLocality: 'Santiago', addressCountry: 'CL' },
-  sameAs: [SITIO.linkedin, SITIO.instagram],
-};
+function organizacion() {
+  const s = datosSitio();
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'GeneralContractor',
+    name: 'FORAX',
+    url: SITIO.url,
+    ...(s.logoSrc ? { logo: `${SITIO.url}${s.logoSrc}` } : {}),
+    description: SITIO.descripcion,
+    foundingDate: String(SITIO.fundacion),
+    telephone: s.telefono,
+    email: s.email,
+    areaServed: { '@type': 'Country', name: 'Chile' },
+    address: { '@type': 'PostalAddress', addressLocality: 'Santiago', addressCountry: 'CL' },
+    sameAs: [s.linkedin, s.instagram].filter(Boolean),
+  };
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="es-CL">
       <body>
         {children}
-        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizacion) }} />
+        <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(organizacion()) }} />
       </body>
     </html>
   );

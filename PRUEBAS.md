@@ -1,4 +1,4 @@
-# Pruebas de la web y la intranet, v5 (30-nov-2026)
+# Pruebas de la web y la intranet, v5 (1-dic-2026)
 
 ## Cómo se probó
 
@@ -12,7 +12,9 @@
    válidas, una de 300 px y uno que no es imagen), "Primera" y "Al inicio", textos y tipo,
    sumar y sacar otra etapa del mismo cliente, elegir de 2 a 10 fotos de portada y su orden,
    ver que el inicio rota cada 6 segundos, que pausa y que no se mueve con movimiento
-   reducido, ordenar fichas, subir y borrar un logo, Marketing, rutas viejas, seguridad, y al
+   reducido, ordenar fichas, subir y borrar un logo de cliente, cambiar el correo y el WhatsApp y ver
+   que cambian el pie, los botones, contacto, `llms.txt`, los datos para Google y el PDF,
+   subir el logo de FORAX en JPG y en SVG y volver a la marca de texto, Marketing, rutas viejas, seguridad, y al
    final borrar la ficha y la obra para volver al registro original.
 
 Las imágenes de prueba están en `scripts/prueba/`.
@@ -28,7 +30,7 @@ OK    clave buena entra al registro
 OK    cookie httpOnly y SameSite=Strict
 OK    menú principal con Web marcado
 OK    menú principal con Marketing
-OK    submenú de Web (['Registro de obras', 'Fichas con fotos', 'Portada', 'Logos'])
+OK    submenú de Web (['Registro de obras', 'Fichas con fotos', 'Portada', 'Logos de clientes', 'Logo y contacto'])
 OK    la tabla del registro muestra 159 obras (159)
 OK    el buscador filtra (1)
 OK    al elegir un cliente existente se completa su rubro
@@ -82,6 +84,27 @@ OK    logo nuevo queda primero y asociado al cliente
 OK    logo convertido a gris sin fondo
 OK    el logo nuevo sale primero en la cinta
 OK    borrar logo (dos pasos) lo elimina
+OK    el WhatsApp muestra cómo se va a ver
+OK    guarda correo y WhatsApp (56987654321)
+OK    el pie cambia y esconde el enlace vacío
+OK    los botones de WhatsApp apuntan al número nuevo
+OK    los datos para Google cambian
+OK    la página de contacto cambia
+OK    llms.txt cambia
+OK    el PDF cambia el contacto
+OK    rechaza un correo malo
+OK    rechaza un WhatsApp malo
+OK    el logo queda en PNG sin fondo ((530, 130))
+OK    el encabezado usa el logo nuevo
+OK    el pie usa el logo nuevo
+OK    el logo se sirve como PNG
+OK    la intranet usa el logo nuevo
+OK    el PDF lleva el logo (2 imagen)
+OK    un SVG reemplaza el logo y borra el anterior (1064x160)
+OK    un archivo que no es imagen da error claro
+OK    quitar el logo vuelve a la marca de texto
+OK    el encabezado vuelve a FORAX.
+OK    vuelve al contacto original
 OK    Marketing abre el radar comercial
 OK    el menú marca Marketing
 OK    los links viejos de la intranet redirigen
@@ -99,7 +122,7 @@ OK    las páginas públicas responden 200
 OK    después de salir la API pide sesión (401)
 OK    sin errores de JavaScript ([])
 
-78/78 pruebas OK
+99/99 pruebas OK
 ```
 
 # Pruebas del radar comercial (30-nov-2026, con pegar noticia)

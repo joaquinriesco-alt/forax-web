@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { SITIO } from '@/lib/site';
+import { datosSitio } from '@/lib/contenido';
 
 export const metadata: Metadata = {
   title: 'Contacto',
@@ -16,6 +16,7 @@ const DATOS = [
 ];
 
 export default function Contacto() {
+  const s = datosSitio();
   return (
     <>
       <section className="pagina pb-12 pt-10 md:pb-16 md:pt-16">
@@ -30,23 +31,23 @@ export default function Contacto() {
           <div className="border-b border-linea py-8 md:border-b-0 md:border-r md:pr-8">
             <h2 className="text-2xl">WhatsApp</h2>
             <p className="mt-3 text-gris">Lo más rápido. Puedes mandar fotos o el plano.</p>
-            <p className="mt-4 text-lg tabular-nums">{SITIO.telefono}</p>
-            <a href={SITIO.whatsapp} className="boton mt-5">
+            <p className="mt-4 text-lg tabular-nums">{s.telefono}</p>
+            <a href={s.whatsappHref} className="boton mt-5">
               Escribir por WhatsApp
             </a>
           </div>
           <div className="border-b border-linea py-8 md:border-b-0 md:border-r md:px-8">
             <h2 className="text-2xl">Correo</h2>
             <p className="mt-3 text-gris">Para enviar bases, planos o una invitación a cotizar.</p>
-            <p className="mt-4 text-lg">{SITIO.email}</p>
-            <a href={`mailto:${SITIO.email}`} className="enlace mt-5 inline-block">
+            <p className="mt-4 text-lg">{s.email}</p>
+            <a href={`mailto:${s.email}`} className="enlace mt-5 inline-block">
               Escribir un correo
             </a>
           </div>
           <div className="py-8 md:pl-8">
             <h2 className="text-2xl">Reunión</h2>
             <p className="mt-3 text-gris">30 minutos para revisar el proyecto.</p>
-            <a href={SITIO.agenda} className="enlace mt-5 inline-block">
+            <a href={s.agenda || s.whatsappHref} className="enlace mt-5 inline-block">
               Agendar una reunión
             </a>
           </div>

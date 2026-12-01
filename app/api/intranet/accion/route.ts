@@ -12,9 +12,12 @@ import {
   editarFila,
   editarObra,
   ErrorIntranet,
+  cambiarSitio,
   ligarFila,
   moverObra,
+  quitarMarca,
   type CamposFila,
+  type CamposSitio,
 } from '@/lib/intranet';
 import type { Portada } from '@/lib/contenido';
 
@@ -32,7 +35,9 @@ type Pedido =
   | { accion: 'borrarObra'; slug: string }
   | { accion: 'foto'; slug: string; id: string; que: 'portada' | 'izq' | 'der' | 'inicio' | 'borrar' }
   | { accion: 'portadas'; lista: Portada[] }
-  | { accion: 'logo'; slug: string; que: 'izq' | 'der' | 'ocultar' | 'mostrar' | 'borrar' };
+  | { accion: 'logo'; slug: string; que: 'izq' | 'der' | 'ocultar' | 'mostrar' | 'borrar' }
+  | ({ accion: 'sitio' } & CamposSitio)
+  | { accion: 'quitarMarca' };
 
 export async function POST(req: Request) {
   const rechazo = verificarPedido(req);
@@ -73,6 +78,12 @@ export async function POST(req: Request) {
         break;
       case 'logo':
         await cambiarLogo(p.slug, p.que);
+        break;
+      case 'sitio':
+        await cambiarSitio(p);
+        break;
+      case 'quitarMarca':
+        await quitarMarca();
         break;
       default:
         return Response.json({ error: 'Acción desconocida.' }, { status: 400 });

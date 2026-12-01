@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Marca } from '@/components/Header';
+import { logoActual, Marca } from '@/components/Header';
 import { BotonSalir } from '@/components/intranet/BotonSalir';
 import { Menu } from '@/components/intranet/Menu';
 import { hoySantiago, leerRadar } from '@/lib/radar';
@@ -25,8 +25,8 @@ export default function LayoutIntranet({ children }: { children: React.ReactNode
     <div className="min-h-screen bg-white">
       <header className="border-b border-linea">
         <div className="pagina flex h-16 items-center justify-between">
-          <Link href={dentro ? '/intranet/' : '/'} className="flex items-baseline gap-3">
-            <Marca />
+          <Link href={dentro ? '/intranet/' : '/'} className="flex items-center gap-3">
+            <Marca logo={logoActual()} />
             <span className="hidden text-gris sm:inline">Intranet</span>
           </Link>
           <div className="flex items-center gap-6">

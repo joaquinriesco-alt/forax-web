@@ -30,7 +30,8 @@ Entra en `/intranet/` con la clave (variable `ADMIN_PASSWORD`). Tiene dos menús
 | Fichas con fotos | Una ficha es la carpeta de fotos de una obra del registro y su página en la web. Se crea desde la obra (**Crear ficha y subir fotos**) o desde **Crear ficha**. Una ficha puede juntar varias etapas del mismo cliente. Flechas ↑ ↓ para el orden: las 6 primeras salen en el inicio |
 | Ficha | Subir fotos (varias a la vez, también desde el teléfono), **Primera** (portada de la ficha), **Al inicio** (la suma a la portada del inicio), flechas, borrar. Título, tipo de obra, ubicación, alcance y si se muestra |
 | Portada | Elige de 2 a 10 fotos de las fichas y su orden. En el inicio pasan con un fundido cada 6 segundos, con pausa, y no se mueven solas si el sistema pide menos movimiento |
-| Logos | Nombre, cliente del registro (opcional) e imagen. Se convierten solos a gris y quedan primeros en la cinta. Flechas, Ocultar, Borrar |
+| Logos de clientes | Nombre, cliente del registro (opcional) e imagen. Se convierten solos a gris y quedan primeros en la cinta. Flechas, Ocultar, Borrar |
+| Logo y contacto | El logo de FORAX (SVG, PNG o JPG: el fondo blanco se vuelve transparente y se recortan los márgenes), el correo, el WhatsApp (también es el teléfono), la agenda, LinkedIn e Instagram. Al guardar cambia toda la web: encabezado, pie, contacto, botones de WhatsApp, franja final, datos para Google, `llms.txt` y el PDF. Un enlace opcional vacío deja de aparecer |
 
 **Marketing**: el radar comercial (`/intranet/radar/`), explicado más abajo.
 

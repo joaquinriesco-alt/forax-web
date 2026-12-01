@@ -1,7 +1,17 @@
 import Link from 'next/link';
+import { datosSitio } from '@/lib/contenido';
 import { NAV } from '@/lib/site';
 
-export function Marca({ claro = false }: { claro?: boolean }) {
+type Logo = { src: string; w: number; h: number } | null;
+
+/** El logo que se sube en la intranet o, si no hay, la marca de texto "FORAX.". */
+export function Marca({ logo = null, claro = false }: { logo?: Logo; claro?: boolean }) {
+  if (logo) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img src={logo.src} alt="FORAX" width={logo.w} height={logo.h} className="block h-7 w-auto max-w-[180px] object-contain object-left md:h-8" />
+    );
+  }
   return (
     <span className={`text-2xl font-extrabold tracking-tight ${claro ? 'text-white' : 'text-marino'}`}>
       FORAX<span className={claro ? 'text-white/60' : 'text-azul'}>.</span>
@@ -9,12 +19,19 @@ export function Marca({ claro = false }: { claro?: boolean }) {
   );
 }
 
+/** Logo actual del sitio, listo para <Marca logo={...} />. Solo servidor. */
+export function logoActual(): Logo {
+  const s = datosSitio();
+  return s.logo && s.logoSrc ? { src: s.logoSrc, w: s.logo.w, h: s.logo.h } : null;
+}
+
 export function Header() {
+  const logo = logoActual();
   return (
     <header className="no-print sticky top-0 z-40 border-b border-linea bg-white/95 backdrop-blur">
       <div className="pagina flex h-16 items-center justify-between md:h-20">
         <Link href="/" aria-label="FORAX, inicio">
-          <Marca />
+          <Marca logo={logo} />
         </Link>
 
         <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
