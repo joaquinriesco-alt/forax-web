@@ -177,12 +177,16 @@ const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', '
 export function fechaEnTexto(t: string, hoy: string): string {
   const [ah] = hoy.split('-').map(Number);
   const candidatas: string[] = [];
-  const re1 = /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4})|\s+(\d{4}))?/gi;
+  const re1 = /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4,5})|\s+(\d{4,5}))?/gi;
   for (const m of t.matchAll(re1)) {
     const mes = m[2].toLowerCase() === 'setiembre' ? 9 : MESES.indexOf(m[2].toLowerCase()) + 1;
-    let anio = Number(m[3] || m[4] || ah);
+    const leido = m[3] || m[4] || '';
+    // Sin año, o un año que el OCR leyó mal ("20726", o uno futuro): el año de hoy, o el anterior
+    // si la fecha quedaría en el futuro.
+    const dudoso = !leido || leido.length > 4 || Number(leido) > ah;
+    let anio = dudoso ? ah : Number(leido);
     let f = iso(anio, mes, Number(m[1]));
-    if (!m[3] && !m[4] && f > hoy) f = iso(--anio, mes, Number(m[1]));
+    if (dudoso && f > hoy) f = iso(--anio, mes, Number(m[1]));
     candidatas.push(f);
   }
   for (const m of t.matchAll(/\b(\d{1,2})[/.-](\d{1,2})[/.-](20\d{2})\b/g)) candidatas.push(iso(Number(m[3]), Number(m[2]), Number(m[1])));

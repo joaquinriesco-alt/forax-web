@@ -96,7 +96,17 @@ function mensajeUsuario(tarea: TareaIA, pedido: string, n: Novedad, a: Accion | 
 // Freno simple: 40 pedidos por hora por servidor.
 const usos: number[] = [];
 
-export async function redactar(op: { tarea: TareaIA; pedido: string; novedad: Novedad; accion: Accion | null; anterior: string }): Promise<string> {
+// Tope de salida. En estos modelos el razonamiento interno cuenta dentro del tope, así que tiene
+// que sobrar espacio para la respuesta; solo se cobra lo que se usa.
+const MAX_SALIDA = 8000;
+
+export async function redactar(op: {
+  tarea: TareaIA;
+  pedido: string;
+  novedad: Novedad;
+  accion: Accion | null;
+  anterior: string;
+}): Promise<{ texto: string; cortado: boolean }> {
   const clave = process.env.ANTHROPIC_API_KEY?.trim();
   if (!clave) throw new ErrorIA('Falta conectar la IA: agrega la variable ANTHROPIC_API_KEY en Railway.', 503);
   const ahora = Date.now();
@@ -114,7 +124,7 @@ export async function redactar(op: { tarea: TareaIA; pedido: string; novedad: No
       headers: { 'content-type': 'application/json', 'x-api-key': clave, 'anthropic-version': '2023-06-01' },
       body: JSON.stringify({
         model: MODELO(),
-        max_tokens: 1500,
+        max_tokens: MAX_SALIDA,
         system: `${REGLAS}\n\nCONTEXTO DE FORAX\n${contextoForax()}`,
         messages: [{ role: 'user', content: mensajeUsuario(op.tarea, op.pedido, op.novedad, op.accion, op.anterior) }],
       }),
@@ -124,7 +134,12 @@ export async function redactar(op: { tarea: TareaIA; pedido: string; novedad: No
   } finally {
     clearTimeout(espera);
   }
-  const j = (await r.json().catch(() => ({}))) as { content?: { type: string; text?: string }[]; error?: { message?: string } };
+  const j = (await r.json().catch(() => ({}))) as {
+    content?: { type: string; text?: string }[];
+    error?: { message?: string };
+    stop_reason?: string;
+    usage?: { input_tokens?: number; output_tokens?: number };
+  };
   if (r.status === 401 || r.status === 403) throw new ErrorIA('La clave de la IA no funciona. Revisa ANTHROPIC_API_KEY en Railway.', 503);
   if (r.status === 429 || r.status === 529) throw new ErrorIA('La IA está ocupada. Intenta en un minuto.', 503);
   if (!r.ok) {
@@ -137,6 +152,8 @@ export async function redactar(op: { tarea: TareaIA; pedido: string; novedad: No
     .join('\n')
     .replace(/\*\*(.+?)\*\*/g, '$1')
     .trim();
+  // Para ver en los logs de Railway cuánto se usa y si alguna respuesta se cortó.
+  console.log(`IA ${op.tarea} ${MODELO()} entrada=${j.usage?.input_tokens ?? '?'} salida=${j.usage?.output_tokens ?? '?'} fin=${j.stop_reason ?? '?'}`);
   if (!texto) throw new ErrorIA('La IA no devolvió texto. Intenta de nuevo.');
-  return texto;
+  return { texto, cortado: j.stop_reason === 'max_tokens' };
 }

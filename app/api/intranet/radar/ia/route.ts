@@ -22,8 +22,8 @@ export async function POST(req: Request) {
   if (!novedad) return Response.json({ error: 'Esa noticia ya no existe.' }, { status: 400 });
   const accion = typeof p?.accion === 'string' ? (d.acciones.find((a) => a.id === p.accion) ?? null) : null;
   try {
-    const texto = await redactar({ tarea, pedido, novedad, accion, anterior });
-    return Response.json({ ok: true, texto });
+    const { texto, cortado } = await redactar({ tarea, pedido, novedad, accion, anterior });
+    return Response.json({ ok: true, texto, aviso: cortado ? 'La respuesta quedó cortada al final. Pide otra versión o un texto más corto.' : undefined });
   } catch (e) {
     if (e instanceof ErrorIA) return Response.json({ error: e.message }, { status: e.estado });
     console.error(e);

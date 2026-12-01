@@ -788,7 +788,7 @@ function PedirIA({
   const [pedido, setPedido] = useState('');
   const [cargando, setCargando] = useState<TareaIA | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [resultado, setResultado] = useState<{ tarea: TareaIA; titulo: string; pedido: string; texto: string } | null>(null);
+  const [resultado, setResultado] = useState<{ tarea: TareaIA; titulo: string; pedido: string; texto: string; cortado?: string } | null>(null);
   const [aviso, setAviso] = useState<string | null>(null);
   const caja = useRef<HTMLTextAreaElement>(null);
 
@@ -811,7 +811,7 @@ function PedirIA({
       return;
     }
     const titulo = tarea === 'libre' ? extra.slice(0, 60) : (TAREAS_IA.find((t) => t.id === tarea)?.nombre ?? 'Borrador');
-    setResultado({ tarea, titulo, pedido: extra, texto: r.texto });
+    setResultado({ tarea, titulo, pedido: extra, texto: r.texto, cortado: r.aviso });
   }
 
   async function copiar(texto: string, que: string) {
@@ -884,6 +884,11 @@ function PedirIA({
       {resultado && !cargando && (
         <div className="mt-3">
           <p className="text-xs text-gris">{resultado.titulo}. Revísalo y corrígelo antes de mandarlo.</p>
+          {resultado.cortado && (
+            <p className="mt-1 text-sm text-[#9A3412]" role="status">
+              {resultado.cortado}
+            </p>
+          )}
           <textarea
             ref={caja}
             value={resultado.texto}

@@ -133,6 +133,155 @@ OK    sin errores de JavaScript ([])
 106/106 pruebas OK
 ```
 
+# Pruebas del radar comercial (1-dic-2026, arreglos tras la primera prueba real)
+
+Primera prueba con la API real en Railway: el borrador de LinkedIn salió bien (6 s, citó
+obras reales de ENTEL PCS del registro, tomó el nombre de las notas) pero cortado al final.
+Las capturas reales del DF mostraron dos problemas más: el titular pegado a la bajada y el
+año leído como "20726". Arreglos:
+
+1. `lib/ia.ts`: `max_tokens` 1500 → 8000. En estos modelos el razonamiento interno cuenta
+   dentro del tope. Si igual llega `stop_reason: max_tokens`, la caja lo avisa. Cada pedido
+   deja en el log de Railway una línea `IA <tarea> <modelo> entrada= salida= fin=`.
+2. `lib/ocr.ts`: párrafos por bloque de Tesseract y, además, corte donde cambia el tamaño
+   de la letra (alto mediano de a, c, e, m, n, o, r, s, u, v, w, x, z; corte si cambia más
+   de 25 %). En la captura de prueba: titular 27-28 px, bajada 18, firma 13, cuerpo 17.
+3. `lib/noticia.ts`: un año de 5 cifras o futuro se toma como el año actual (o el anterior
+   si la fecha quedaría en el futuro).
+4. Captura nueva `scripts/prueba/captura-df-junta.png` (de `nota-df-junta.html`) con el
+   titular pegado a la bajada y el año "20726".
+5. `scripts/prueba_radar.py` con la IA simulada: 125/125, abajo. `prueba_intranet.py`: 106/106.
+
+```
+OK    sin sesión el radar redirige a entrar
+OK    sin sesión la API del radar pide entrar (401)
+OK    el menú de la intranet tiene Marketing
+OK    Marketing marca las acciones para hoy o atrasadas (0)
+OK    abre el radar
+OK    el menú marca Marketing
+OK    /intranet/marketing/ lleva al radar
+OK    carga las novedades de la semilla (19)
+OK    carga las acciones de la semilla (13)
+OK    acciones ordenadas por fecha
+OK    las acciones salen primero, las novedades abajo
+OK    las fichas parten cerradas
+OK    radar.json creado desde la semilla
+OK    suma arriba lo de radar-agregar.enc y lo anota (cannon-home-2026-11)
+OK    el vínculo antiguo (una novedad) pasa a la lista nueva
+OK    cada acción dice cuántas noticias tiene (12)
+OK    al tocar la acción se abre su ficha
+OK    la ficha muestra la noticia vinculada
+OK    guarda mis notas en la acción
+OK    se cierra con la flecha
+OK    la fila avisa que tiene notas
+OK    filtro Permisos (2)
+OK    edita el título y guarda con Enter
+OK    guarda solo al dejar de escribir
+OK    el detalle crece con el texto (104px)
+OK    Escape deshace sin guardar
+OK    cambia el fit
+OK    cambia el radar
+OK    marca la novedad como revisada
+OK    se va la marca de nueva
+OK    crea una acción ligada a la novedad
+OK    la acción nueva se abre con su noticia
+OK    la novedad pasa a revisada
+OK    la acción nueva queda lista para escribir
+OK    escribe sobre el texto sugerido
+OK    agrega una acción con Enter
+OK    guarda la fecha
+OK    la acción vencida se ve en rojo
+OK    el resumen cuenta las vencidas
+OK    la vencida sube primera
+OK    la acción nueva puede nacer ligada a una noticia
+OK    marca la acción como hecha
+OK    pasa a Hechas
+OK    desmarcar la devuelve a pendientes
+OK    no quedó ninguna otra marcada
+OK    descartar la saca de Activas
+OK    aparece en Descartadas
+OK    recuperar la devuelve
+OK    la novedad nueva queda lista para escribir
+OK    crea la novedad arriba
+OK    rechaza un enlace que no es web
+OK    completa https en el enlace
+OK    muestra el enlace para abrir
+OK    el primer clic de Borrar no borra
+OK    borra la novedad
+OK    sus acciones quedan, sin el vínculo
+OK    borra la acción
+OK    los cambios siguen al recargar
+OK    guarda historial de versiones (22)
+OK    texto pegado: detecta la empresa (Cannon Home)
+OK    texto pegado: saca la cifra (57 tiendas)
+OK    texto pegado: queda como expansión nueva, sin fuente
+OK    texto pegado: fecha de hoy
+OK    texto pegado: título corto y el texto entero en el detalle
+OK    queda listo para corregir el título
+OK    la caja se limpia
+OK    enlace: toma el título de la página sin el nombre del diario (Cannon Home acelera su expansión y apunta a 70 tiendas)
+OK    enlace: toma la fecha de publicación en hora de Chile (2026-11-28)
+OK    enlace: guarda la fuente
+OK    enlace: saca monto y m² (US$ 12 millones · 20.000 m²)
+OK    enlace: bajada de la página más el texto pegado
+OK    enlace: detecta la empresa
+OK    pegar vacío da error (400)
+OK    muestra el archivo elegido antes de subir
+OK    PDF: toma el titular (Cannon Home acelera su expansión y apunta a 70 tiendas en 18 meses)
+OK    PDF: toma la fecha de la firma (2026-12-01)
+OK    PDF: empresa y cifras (Cannon Home; US$ 12 millones · 20.000 m²)
+OK    PDF: el cuerpo de la nota, sin el ruido de la página
+OK    PDF: guarda el original
+OK    PDF: se abre desde la novedad (200)
+OK    fotos: lee el titular con OCR (Cannon Home acelera su expansión y apunta a 70 tiendas en 18 meses)
+OK    fotos: guarda las dos capturas
+OK    fotos: junta las capturas sin repetir lo que se solapa
+OK    fotos: se abren como JPG (200)
+OK    foto del DF: separa el titular de la bajada por el tamaño de la letra (Cannon Home pone el foco en regiones para llegar a 70 tiendas y avanza con plan de inversión de US$ 10 millones)
+OK    foto del DF: el resumen parte con la bajada
+OK    foto del DF: toma la fecha aunque el año salga mal leído (2026-11-30)
+OK    subida desde la acción: queda vinculada y como revisada
+OK    la ficha muestra la noticia nueva con su foto
+OK    elige una noticia que ya estaba en el radar
+OK    la ficha deja leer la nota para llamar informado
+OK    quitar la saca de la acción, no del radar
+OK    también se puede pegar texto o enlace dentro de la acción
+OK    rechaza un archivo que no es PDF ni foto (400)
+OK    no deja archivos sueltos al rechazar
+OK    subir vacío da error (400)
+OK    no abre archivos que no son adjuntos (404, 404)
+OK    borrar la novedad borra sus fotos
+OK    IA: muestra el borrador de LinkedIn, sin markdown ('Invitación:\nHola [nombre], vi la nota de')
+OK    IA: llama a la API de Anthropic con la clave de Railway
+OK    IA: usa Claude Opus 5.5 (claude-opus-5-5)
+OK    IA: deja espacio para razonar y responder sin cortarse (8000)
+OK    IA: reglas de estilo (Chile, sin voseo) y de no inventar
+OK    IA: recibe el registro de obras de Forax para citar una real
+OK    IA: recibe la noticia y la tarea
+OK    IA: copia la invitación sola, para pegarla en LinkedIn ('Hola [nombre], vi la nota de C')
+OK    IA: copia el mensaje aparte
+OK    IA: crea la acción con el borrador corregido en sus notas
+OK    IA desde la ficha: recibe la acción y mis notas
+OK    IA: guarda el borrador al final de mis notas
+OK    IA: Otra versión pide un borrador distinto
+OK    IA: acepta un pedido libre
+OK    IA: si la respuesta llega cortada, lo avisa
+OK    IA: rechaza tareas y noticias que no existen (400, 400)
+OK    pedido desde otro sitio rechazado (403)
+OK    operación desconocida rechazada (400)
+OK    id inexistente da un error claro
+OK    el radar no se puede leer por /media (404, 404)
+OK    el sitio público sigue respondiendo
+OK    en el teléfono no se sale de la pantalla (390px)
+OK    la ficha abierta tampoco se sale en el teléfono (390px)
+OK    después de salir la API pide sesión (401)
+OK    sin sesión los PDF y fotos no se abren (401)
+OK    sin sesión la IA no responde (401)
+OK    sin errores de JavaScript ([])
+
+125/125 pruebas OK
+```
+
 # Pruebas del radar comercial (1-dic-2026, pedirle a la IA)
 
 1. `npx tsc --noEmit` y `npx next build` sin errores.

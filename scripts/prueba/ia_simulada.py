@@ -28,7 +28,9 @@ class Manejador(BaseHTTPRequestHandler):
             texto = 'Asunto: Sus próximas aperturas\n\nHola [nombre], vi la nota.\n\nJoaquín Riesco\nGerente Comercial, Forax\nforax.cl'
         else:
             texto = 'Borrador simulado para: ' + pedido.splitlines()[1][:60]
-        self.responder(200, {'id': 'msg_prueba', 'type': 'message', 'role': 'assistant', 'model': cuerpo.get('model'), 'content': [{'type': 'text', 'text': texto}]})
+        # "CORTADO" en el pedido imita una respuesta que llegó al tope de salida.
+        fin = 'max_tokens' if 'CORTADO' in pedido else 'end_turn'
+        self.responder(200, {'id': 'msg_prueba', 'type': 'message', 'role': 'assistant', 'model': cuerpo.get('model'), 'stop_reason': fin, 'usage': {'input_tokens': 4000, 'output_tokens': 300}, 'content': [{'type': 'text', 'text': texto}]})
 
     def responder(self, estado, datos):
         b = json.dumps(datos).encode()

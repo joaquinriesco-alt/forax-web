@@ -41,14 +41,14 @@ export async function radar(cuerpo: Record<string, unknown>): Promise<RespuestaR
 }
 
 /** Borrador de la IA sobre una noticia (y su acción, si viene de una). */
-export async function pedirIA(cuerpo: { tarea: string; novedad: string; accion?: string; pedido?: string; anterior?: string }): Promise<{ texto?: string; error?: string }> {
+export async function pedirIA(cuerpo: { tarea: string; novedad: string; accion?: string; pedido?: string; anterior?: string }): Promise<{ texto?: string; error?: string; aviso?: string }> {
   try {
     const r = await fetch('/api/intranet/radar/ia/', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo),
     });
-    return (await leer(r)) as { texto?: string; error?: string };
+    return (await leer(r)) as { texto?: string; error?: string; aviso?: string };
   } catch {
     return { error: 'Sin conexión. Revisa internet e intenta de nuevo.' };
   }

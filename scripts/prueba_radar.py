@@ -20,6 +20,9 @@ PRUEBAS = os.environ.get('IMAGENES', 'scripts/prueba')
 PDF = os.path.join(PRUEBAS, 'nota-df.pdf')
 CAPTURAS = [os.path.join(PRUEBAS, 'captura-df-1.png'), os.path.join(PRUEBAS, 'captura-df-2.png')]
 TITULO_DF = 'Cannon Home acelera su expansión y apunta a 70 tiendas en 18 meses'
+# Como en el DF: titular pegado a la bajada, sin espacio, y el año mal leído por el OCR ("20726").
+CAPTURA_JUNTA = os.path.join(PRUEBAS, 'captura-df-junta.png')
+TITULO_JUNTA = 'Cannon Home pone el foco en regiones para llegar a 70 tiendas y avanza con plan de inversión de US$ 10 millones'
 # Registro de pedidos de la IA simulada (scripts/prueba/ia_simulada.py). Vacío: el servidor corre sin IA.
 IA_PEDIDOS = os.environ.get('IA_PEDIDOS', '')
 # Página de prueba con etiquetas og: (python3 -m http.server 8765 -d scripts/prueba; el servidor necesita RADAR_PERMITIR_LOCAL=1)
@@ -382,6 +385,16 @@ async def main():
         chk(r.status == 200 and r.headers.get('content-type') == 'image/jpeg', f'fotos: se abren como JPG ({r.status})')
         id_fotos = n0['id']
 
+        # 17d2. titular pegado a la bajada (como en el DF) y año mal leído
+        await caja_nov.locator('input[type=file]').set_input_files(CAPTURA_JUNTA)
+        await caja_nov.locator('button:has-text("Agregar al radar")').click()
+        await pg.wait_for_selector('text=Quedó arriba como novedad nueva', timeout=60000)
+        await guardado(pg)
+        n0 = disco()['novedades'][0]
+        chk(n0['titulo'] == TITULO_JUNTA, f'foto del DF: separa el titular de la bajada por el tamaño de la letra ({n0["titulo"]})')
+        chk(n0['detalle'].startswith('La cadena abrirá locales en Antofagasta'), 'foto del DF: el resumen parte con la bajada')
+        chk(n0['fecha'] == '2026-11-30', f'foto del DF: toma la fecha aunque el año salga mal leído ({n0["fecha"]})')
+
         # 17e. en la ficha de una acción: subir una noticia, elegir una del radar y quitarla
         acc = next(x for x in disco()['acciones'] if x['texto'] == 'Escribirle al gerente por la nota')
         await abrir(pg, acc['id'])
@@ -442,6 +455,7 @@ async def main():
             cuerpo_ia = p_ia['cuerpo']
             chk(p_ia['ruta'] == '/v1/messages' and p_ia['clave'] == 'clave-de-prueba' and p_ia['version'] == '2023-06-01', 'IA: llama a la API de Anthropic con la clave de Railway')
             chk(cuerpo_ia['model'] == 'claude-opus-5-5', f'IA: usa Claude Opus 5.5 ({cuerpo_ia["model"]})')
+            chk(cuerpo_ia['max_tokens'] >= 8000, f'IA: deja espacio para razonar y responder sin cortarse ({cuerpo_ia["max_tokens"]})')
             chk('Español de Chile' in cuerpo_ia['system'] and 'No inventes datos' in cuerpo_ia['system'], 'IA: reglas de estilo (Chile, sin voseo) y de no inventar')
             chk('Registro: 159 obras' in cuerpo_ia['system'] and 'Obras más recientes' in cuerpo_ia['system'], 'IA: recibe el registro de obras de Forax para citar una real')
             chk(n_ia['titulo'] in cuerpo_ia['messages'][0]['content'] and 'Invitación:' in cuerpo_ia['messages'][0]['content'], 'IA: recibe la noticia y la tarea')
@@ -487,6 +501,10 @@ async def main():
             await caja2.locator('button:has-text("Pedir")').click()
             await pg.wait_for_function("sel => document.querySelector(sel)?.value.startsWith('Borrador simulado')", arg=f'#ficha-{acc["id"]} [data-ia="{id_nv}"] textarea', timeout=30000)
             chk('Escríbelo como WhatsApp corto' in pedidos_ia()[-1]['cuerpo']['messages'][0]['content'], 'IA: acepta un pedido libre')
+            await caja2.locator('input[aria-label="Pedido a la IA"]').fill('CORTADO: algo largo')
+            await caja2.locator('button:has-text("Pedir")').click()
+            await caja2.locator('text=quedó cortada').wait_for(timeout=30000)
+            chk(True, 'IA: si la respuesta llega cortada, lo avisa')
             r = await pg.request.post(B + '/api/intranet/radar/ia/', data={'tarea': 'cualquiera', 'novedad': id_nv})
             r2 = await pg.request.post(B + '/api/intranet/radar/ia/', data={'tarea': 'mail', 'novedad': 'no-existe'})
             chk(r.status == 400 and r2.status == 400, f'IA: rechaza tareas y noticias que no existen ({r.status}, {r2.status})')
