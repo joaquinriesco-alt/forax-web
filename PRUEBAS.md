@@ -68,3 +68,72 @@ OK    sin errores de JavaScript ([])
   imágenes para Linux x64 (`@img/sharp-linux-x64`).
 - Subir fotos HEIC de iPhone. Safari en iPhone las convierte a JPG al subirlas; si
   alguna llega en HEIC, la intranet avisa que no la pudo leer.
+
+# Pruebas del radar comercial (30-nov-2026)
+
+1. `npm ci`, `npx tsc --noEmit` y `npx next build` sin errores.
+2. Servidor con carpeta de datos vacía, clave de prueba y el radar inicial cifrado
+   (`content/radar-semilla.enc` + `RADAR_CLAVE`) con 18 novedades y 12 acciones.
+3. `scripts/prueba_radar.py` maneja un Chrome real: edita en el lugar, filtra, crea,
+   marca, borra y revisa en cada paso lo que quedó guardado en `radar.json`.
+4. Se volvió a correr `scripts/prueba_intranet.py` (40/40 OK): el radar no cambió nada de
+   obras, fotos ni logos. Sin `RADAR_CLAVE`, el radar parte vacío.
+
+```
+OK    sin sesión el radar redirige a entrar
+OK    sin sesión la API del radar pide entrar (401)
+OK    el panel muestra el resumen del radar
+OK    el menú de la intranet tiene Radar
+OK    abre el radar
+OK    carga las novedades de la semilla (18)
+OK    carga las acciones de la semilla (12)
+OK    acciones ordenadas por fecha
+OK    radar.json creado desde la semilla
+OK    cada acción muestra su novedad (11)
+OK    filtro Permisos (2)
+OK    edita el título y guarda con Enter
+OK    guarda solo al dejar de escribir
+OK    el detalle crece con el texto (56px)
+OK    Escape deshace sin guardar
+OK    cambia el fit
+OK    cambia el radar
+OK    marca la novedad como revisada
+OK    se va la marca de nueva
+OK    crea una acción ligada a la novedad
+OK    la novedad pasa a revisada
+OK    la acción nueva queda lista para escribir
+OK    escribe sobre el texto sugerido
+OK    agrega una acción con Enter
+OK    guarda la fecha
+OK    la acción vencida se ve en rojo
+OK    el resumen cuenta las vencidas
+OK    la vencida sube primera
+OK    marca la acción como hecha
+OK    pasa a Hechas
+OK    desmarcar la devuelve a pendientes
+OK    no quedó ninguna otra marcada
+OK    descartar la saca de Activas
+OK    aparece en Descartadas
+OK    recuperar la devuelve
+OK    la novedad nueva queda lista para escribir
+OK    crea la novedad arriba
+OK    rechaza un enlace que no es web
+OK    completa https en el enlace
+OK    muestra el enlace para abrir
+OK    el primer clic de Borrar no borra
+OK    borra la novedad
+OK    sus acciones quedan, sin el vínculo
+OK    borra la acción
+OK    los cambios siguen al recargar
+OK    guarda historial de versiones (19)
+OK    pedido desde otro sitio rechazado (403)
+OK    operación desconocida rechazada (400)
+OK    id inexistente da un error claro
+OK    el radar no se puede leer por /media (404, 404)
+OK    el sitio público sigue respondiendo
+OK    en el teléfono no se sale de la pantalla (390px)
+OK    después de salir la API pide sesión (401)
+OK    sin errores de JavaScript ([])
+
+54/54 pruebas OK
+```

@@ -19,10 +19,20 @@ export default function LayoutIntranet({ children }: { children: React.ReactNode
         <div className="pagina flex h-16 items-center justify-between">
           <Link href={dentro ? '/intranet/' : '/'} className="flex items-baseline gap-3">
             <Marca />
-            <span className="text-gris">Intranet</span>
+            <span className="hidden text-gris sm:inline">Intranet</span>
           </Link>
-          <nav className="flex items-center gap-6">
-            <a href="/" target="_blank" rel="noreferrer" className="text-[0.9375rem] hover:text-azul">
+          <nav className="flex items-center gap-4 sm:gap-6">
+            {dentro && (
+              <>
+                <Link href="/intranet/" className="text-[0.9375rem] hover:text-azul">
+                  Obras
+                </Link>
+                <Link href="/intranet/radar/" className="text-[0.9375rem] hover:text-azul">
+                  Radar
+                </Link>
+              </>
+            )}
+            <a href="/" target="_blank" rel="noreferrer" className="hidden text-[0.9375rem] hover:text-azul sm:inline">
               Ver sitio
             </a>
             {dentro && <BotonSalir />}

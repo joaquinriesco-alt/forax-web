@@ -25,6 +25,21 @@ export async function accion(cuerpo: Record<string, unknown>): Promise<Respuesta
   }
 }
 
+export type RespuestaRadar = { ok?: boolean; error?: string; id?: string; radar?: import('@/lib/radar-tipos').DatosRadar };
+
+export async function radar(cuerpo: Record<string, unknown>): Promise<RespuestaRadar> {
+  try {
+    const r = await fetch('/api/intranet/radar/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    return (await leer(r)) as RespuestaRadar;
+  } catch {
+    return { error: 'Sin conexión. Revisa internet e intenta de nuevo.' };
+  }
+}
+
 export async function subir(campos: Record<string, string | File>): Promise<Respuesta> {
   const form = new FormData();
   for (const [k, v] of Object.entries(campos)) form.append(k, v);

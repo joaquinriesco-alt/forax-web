@@ -4,3 +4,4 @@ out
 datos
 .env*
 *.tsbuildinfo
+radar-semilla*.json
