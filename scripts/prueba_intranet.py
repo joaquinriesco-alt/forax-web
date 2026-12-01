@@ -320,7 +320,7 @@ async def main():
         st, j = await api(pg, {'accion': 'sitio', 'email': 'a@forax.cl', 'whatsapp': '123', 'agenda': '', 'linkedin': '', 'instagram': ''})
         chk(st == 400 and 'WhatsApp' in j['error'], 'rechaza un WhatsApp malo')
         # logo: JPG con fondo blanco
-        await pg.set_input_files('input[name=logo]', f'{P}/logo-prueba.jpg')
+        await pg.set_input_files('input[name=logo-claro]', f'{P}/logo-prueba.jpg')
         await pg.wait_for_selector('[role=status]:has-text("Logo cambiado")', timeout=30000)
         logo = datos()['sitio']['logo']
         im = Image.open(f'{DATA}/marca/{logo["archivo"]}')
@@ -340,19 +340,38 @@ async def main():
         chk(len(imgs) >= 3, f'el PDF lleva el logo ({len(imgs) - 2} imagen)')
         # logo en SVG reemplaza al anterior
         viejo = logo['archivo']
-        await pg.set_input_files('input[name=logo]', f'{P}/marca.svg')
+        await pg.set_input_files('input[name=logo-claro]', f'{P}/marca.svg')
         await pg.wait_for_selector('[role=status]:has-text("Logo cambiado")', timeout=30000)
         logo = datos()['sitio']['logo']
         chk(logo['archivo'] != viejo and not os.path.exists(f'{DATA}/marca/{viejo}') and logo['h'] == 160, f'un SVG reemplaza el logo y borra el anterior ({logo["w"]}x{logo["h"]})')
-        await pg.set_input_files('input[name=logo]', f'{P}/no-imagen.jpg')
+        await pg.set_input_files('input[name=logo-claro]', f'{P}/no-imagen.jpg')
         await pg.wait_for_selector('.aviso-error')
         chk('No se pudo leer' in await pg.inner_text('.aviso-error'), 'un archivo que no es imagen da error claro')
         await pg.click('button:has-text("Volver a la marca de texto")')
-        await pg.click('button:has-text("Sí, quitar el logo")')
+        await pg.click('section[data-fondo=claro] button:has-text("Sí, quitarlo")')
         await pg.wait_for_selector('[role=status]:has-text("Volvió la marca de texto")')
         chk(datos()['sitio']['logo'] is None and not os.path.exists(f'{DATA}/marca/{logo["archivo"]}'), 'quitar el logo vuelve a la marca de texto')
         await pub.goto(B + '/')
         chk(await pub.locator('header img[alt=FORAX]').count() == 0 and 'FORAX.' in await pub.inner_text('header'), 'el encabezado vuelve a FORAX.')
+        # logo para fondo oscuro: JPG blanco sobre azul
+        await pub.goto(B + '/')
+        chk(await pub.locator('section[aria-labelledby=conversemos] img').count() == 0, 'sin logo oscuro la franja final va sin logo')
+        await pg.set_input_files('input[name=logo-oscuro]', f'{P}/logo-oscuro.jpg')
+        await pg.wait_for_selector('section[data-fondo=oscuro] [role=status]:has-text("Logo cambiado")', timeout=30000)
+        si = datos()['sitio']
+        lo = si['logoOscuro']
+        im = Image.open(f'{DATA}/marca/{lo["archivo"]}')
+        chk(si['logo'] is None and lo['archivo'].startswith('logo-oscuro-'), 'el logo oscuro se guarda aparte del claro')
+        px = [q for q in im.getdata() if q[3] > 200]
+        blancos = sum(1 for q in px if min(q[:3]) > 200)
+        chk(im.getpixel((0, 0))[3] < 30 and blancos / len(px) > 0.6, f'el fondo azul se vuelve transparente y queda la marca blanca ({blancos}/{len(px)})')
+        await pub.goto(B + '/')
+        chk(lo['archivo'] in await pub.get_attribute('section[aria-labelledby=conversemos] img[alt=FORAX]', 'src'), 'la franja azul usa el logo oscuro')
+        chk(await pub.locator('header img').count() == 0, 'el encabezado sigue con el logo claro (o la marca de texto)')
+        await pg.click('section[data-fondo=oscuro] button:has-text("Quitar este logo")')
+        await pg.click('section[data-fondo=oscuro] button:has-text("Sí, quitarlo")')
+        await pg.wait_for_selector('section[data-fondo=oscuro] [role=status]:has-text("sin logo")')
+        chk(datos()['sitio']['logoOscuro'] is None and not os.path.exists(f'{DATA}/marca/{lo["archivo"]}'), 'quitar el logo oscuro lo borra')
         st, _ = await api(pg, {'accion': 'sitio', 'email': 'contacto@forax.cl', 'whatsapp': '+56 9 9218 0727', 'agenda': 'https://calendly.com/jrb-forax/30min', 'linkedin': 'https://www.linkedin.com/company/forax', 'instagram': 'https://www.instagram.com/foraxcl'})
         chk(st == 200 and datos()['sitio']['whatsapp'] == '56992180727', 'vuelve al contacto original')
 

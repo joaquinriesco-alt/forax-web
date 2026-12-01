@@ -1,12 +1,19 @@
 import { datosSitio } from '@/lib/contenido';
+import { logoActual, Marca } from './Header';
 
 /** Franja de contacto que cierra cada página. */
 export function Conversemos({ titulo = 'Cuéntanos qué necesitas habilitar.' }: { titulo?: string }) {
   const s = datosSitio();
+  const logo = logoActual('oscuro');
   return (
     <section className="no-print bg-marino text-white" aria-labelledby="conversemos">
       <div className="pagina grid gap-10 py-16 md:grid-cols-12 md:py-20">
         <div className="md:col-span-7">
+          {logo && (
+            <div className="mb-8">
+              <Marca logo={logo} claro />
+            </div>
+          )}
           <h2 id="conversemos" className="t-titulo">
             {titulo}
           </h2>

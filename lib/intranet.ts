@@ -2,7 +2,7 @@
 // dentro de un bloqueo, así dos cambios simultáneos no se pisan. Solo servidor.
 import { conBloqueo, guardarContenido, leerContenido, MAX_PORTADAS, type Contenido, type ObraGuardada, type Portada } from './contenido';
 import { asegurarOg, borrarFoto, borrarLogo, borrarMarca, guardarFoto, guardarLogo, guardarMarca } from './imagenes';
-import { normalizarWhatsapp, SITIO_INICIAL, type Sitio } from './sitio';
+import { normalizarWhatsapp, SITIO_INICIAL, type Fondo, type Sitio } from './sitio';
 import { RUBROS, slugDe, TIPOS, type Obra } from './obras';
 
 export class ErrorIntranet extends Error {}
@@ -357,7 +357,7 @@ export function cambiarSitio(campos: CamposSitio) {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) throw new ErrorIntranet('Revisa el correo.');
     const whatsapp = normalizarWhatsapp(String(campos.whatsapp ?? ''));
     if (!/^\d{10,15}$/.test(whatsapp)) throw new ErrorIntranet('Revisa el WhatsApp: escribe el número con código de país, por ejemplo +56 9 9218 0727.');
-    const actual = c.sitio ?? SITIO_INICIAL;
+    const actual = { ...SITIO_INICIAL, ...(c.sitio ?? {}) };
     c.sitio = {
       ...actual,
       email,
@@ -370,31 +370,35 @@ export function cambiarSitio(campos: CamposSitio) {
   });
 }
 
-/** Reemplaza el logo de FORAX en el encabezado, el pie, la intranet y el PDF. */
-export async function subirMarca(archivo: Buffer) {
+/** Reemplaza una versión del logo de FORAX: la de fondo claro (encabezado, pie, intranet, PDF) o la de fondo oscuro. */
+export async function subirMarca(archivo: Buffer, fondo: Fondo) {
   let logo: Sitio['logo'];
   try {
-    logo = await guardarMarca(archivo);
+    logo = await guardarMarca(archivo, fondo);
   } catch (e) {
     const m = e instanceof Error ? e.message : '';
     throw new ErrorIntranet(/^(No se encontró|La imagen es muy chica|El logo tiene)/.test(m) ? m : 'No se pudo leer la imagen. Usa SVG, PNG, JPG o WebP.');
   }
+  const campo = fondo === 'oscuro' ? 'logoOscuro' : 'logo';
   return conBloqueo(async () => {
     const c = leerContenido();
-    const actual = c.sitio ?? SITIO_INICIAL;
-    if (actual.logo) borrarMarca(actual.logo.archivo);
-    c.sitio = { ...actual, logo };
+    const actual = { ...SITIO_INICIAL, ...(c.sitio ?? {}) };
+    const viejo = actual[campo];
+    if (viejo) borrarMarca(viejo.archivo);
+    c.sitio = { ...actual, [campo]: logo };
     await cerrar(c);
   });
 }
 
-/** Vuelve a la marca de texto "FORAX.". */
-export function quitarMarca() {
+/** Saca una versión del logo: vuelve la marca de texto "FORAX." (en blanco sobre fondo oscuro). */
+export function quitarMarca(fondo: Fondo) {
+  const campo = fondo === 'oscuro' ? 'logoOscuro' : 'logo';
   return conBloqueo(async () => {
     const c = leerContenido();
-    const actual = c.sitio ?? SITIO_INICIAL;
-    if (actual.logo) borrarMarca(actual.logo.archivo);
-    c.sitio = { ...actual, logo: null };
+    const actual = { ...SITIO_INICIAL, ...(c.sitio ?? {}) };
+    const viejo = actual[campo];
+    if (viejo) borrarMarca(viejo.archivo);
+    c.sitio = { ...actual, [campo]: null };
     await cerrar(c);
   });
 }

@@ -19,9 +19,10 @@ export function Marca({ logo = null, claro = false }: { logo?: Logo; claro?: boo
   );
 }
 
-/** Logo actual del sitio, listo para <Marca logo={...} />. Solo servidor. */
-export function logoActual(): Logo {
+/** Logo actual del sitio para ese fondo, listo para <Marca logo={...} />. Solo servidor. */
+export function logoActual(fondo: 'claro' | 'oscuro' = 'claro'): Logo {
   const s = datosSitio();
+  if (fondo === 'oscuro') return s.logoOscuro && s.logoOscuroSrc ? { src: s.logoOscuroSrc, w: s.logoOscuro.w, h: s.logoOscuro.h } : null;
   return s.logo && s.logoSrc ? { src: s.logoSrc, w: s.logo.w, h: s.logo.h } : null;
 }
 

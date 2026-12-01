@@ -14,7 +14,8 @@
    ver que el inicio rota cada 6 segundos, que pausa y que no se mueve con movimiento
    reducido, ordenar fichas, subir y borrar un logo de cliente, cambiar el correo y el WhatsApp y ver
    que cambian el pie, los botones, contacto, `llms.txt`, los datos para Google y el PDF,
-   subir el logo de FORAX en JPG y en SVG y volver a la marca de texto, Marketing, rutas viejas, seguridad, y al
+   subir el logo de FORAX para fondo claro en JPG y en SVG, volver a la marca de texto,
+   subir el logo para fondo oscuro (blanco sobre azul) y quitarlo, Marketing, rutas viejas, seguridad, y al
    final borrar la ficha y la obra para volver al registro original.
 
 Las imágenes de prueba están en `scripts/prueba/`.
@@ -94,7 +95,7 @@ OK    llms.txt cambia
 OK    el PDF cambia el contacto
 OK    rechaza un correo malo
 OK    rechaza un WhatsApp malo
-OK    el logo queda en PNG sin fondo ((530, 130))
+OK    el logo queda en PNG sin fondo ((512, 111))
 OK    el encabezado usa el logo nuevo
 OK    el pie usa el logo nuevo
 OK    el logo se sirve como PNG
@@ -104,6 +105,12 @@ OK    un SVG reemplaza el logo y borra el anterior (1064x160)
 OK    un archivo que no es imagen da error claro
 OK    quitar el logo vuelve a la marca de texto
 OK    el encabezado vuelve a FORAX.
+OK    sin logo oscuro la franja final va sin logo
+OK    el logo oscuro se guarda aparte del claro
+OK    el fondo azul se vuelve transparente y queda la marca blanca (15812/17399)
+OK    la franja azul usa el logo oscuro
+OK    el encabezado sigue con el logo claro (o la marca de texto)
+OK    quitar el logo oscuro lo borra
 OK    vuelve al contacto original
 OK    Marketing abre el radar comercial
 OK    el menú marca Marketing
@@ -122,7 +129,7 @@ OK    las páginas públicas responden 200
 OK    después de salir la API pide sesión (401)
 OK    sin errores de JavaScript ([])
 
-99/99 pruebas OK
+105/105 pruebas OK
 ```
 
 # Pruebas del radar comercial (30-nov-2026, con pegar noticia)

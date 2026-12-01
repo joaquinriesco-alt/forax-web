@@ -4,6 +4,9 @@ import { SITIO } from './site';
 
 export type LogoSitio = { archivo: string; w: number; h: number };
 
+/** Qué versión del logo: para fondo blanco o gris claro, o para fondo oscuro. */
+export type Fondo = 'claro' | 'oscuro';
+
 export type Sitio = {
   email: string;
   /** Solo dígitos, con código de país: 56992180727. Es también el teléfono. */
@@ -11,8 +14,10 @@ export type Sitio = {
   agenda: string;
   linkedin: string;
   instagram: string;
-  /** PNG en DATA_DIR/marca. Sin logo, se usa la marca de texto "FORAX.". */
+  /** Logo para fondo claro (encabezado, pie, intranet, PDF). PNG en DATA_DIR/marca. Sin logo, va la marca de texto "FORAX.". */
   logo: LogoSitio | null;
+  /** Logo para fondo oscuro (franja azul al final de cada página). Sin logo, va "FORAX." en blanco. */
+  logoOscuro: LogoSitio | null;
 };
 
 export type DatosSitio = Sitio & {
@@ -20,6 +25,7 @@ export type DatosSitio = Sitio & {
   telefonoHref: string;
   whatsappHref: string;
   logoSrc: string | null;
+  logoOscuroSrc: string | null;
 };
 
 export const SITIO_INICIAL: Sitio = {
@@ -29,6 +35,7 @@ export const SITIO_INICIAL: Sitio = {
   linkedin: SITIO.linkedin,
   instagram: SITIO.instagram,
   logo: null,
+  logoOscuro: null,
 };
 
 /** +56 9 9218 0727 para celulares chilenos; +56 2 2345 6789 para fijos; si no, +dígitos. */
@@ -53,5 +60,6 @@ export function completarSitio(s: Sitio): DatosSitio {
     telefonoHref: `tel:+${s.whatsapp}`,
     whatsappHref: `https://wa.me/${s.whatsapp}`,
     logoSrc: s.logo ? `/media/marca/${s.logo.archivo}` : null,
+    logoOscuroSrc: s.logoOscuro ? `/media/marca/${s.logoOscuro.archivo}` : null,
   };
 }

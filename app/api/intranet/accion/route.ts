@@ -37,7 +37,7 @@ type Pedido =
   | { accion: 'portadas'; lista: Portada[] }
   | { accion: 'logo'; slug: string; que: 'izq' | 'der' | 'ocultar' | 'mostrar' | 'borrar' }
   | ({ accion: 'sitio' } & CamposSitio)
-  | { accion: 'quitarMarca' };
+  | { accion: 'quitarMarca'; fondo: 'claro' | 'oscuro' };
 
 export async function POST(req: Request) {
   const rechazo = verificarPedido(req);
@@ -83,7 +83,7 @@ export async function POST(req: Request) {
         await cambiarSitio(p);
         break;
       case 'quitarMarca':
-        await quitarMarca();
+        await quitarMarca(p.fondo === 'oscuro' ? 'oscuro' : 'claro');
         break;
       default:
         return Response.json({ error: 'Acción desconocida.' }, { status: 400 });

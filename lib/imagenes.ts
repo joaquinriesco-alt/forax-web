@@ -170,11 +170,11 @@ export function borrarLogo(archivo: string) {
 const ALTO_MARCA = 160; // px; en pantalla se ve a 28-32 px, así queda nítido en pantallas retina
 
 /**
- * Logo de FORAX para el encabezado, el pie y el PDF. Acepta SVG, PNG, JPG o WebP y guarda un PNG
- * con los colores originales, sin márgenes. Si la imagen no trae transparencia y su fondo es blanco,
- * el blanco pasa a transparente para que se vea bien sobre el gris del pie.
+ * Logo de FORAX, en su versión para fondo claro o para fondo oscuro. Acepta SVG, PNG, JPG o WebP y
+ * guarda un PNG con los colores originales, sin márgenes. Si la imagen no trae transparencia y sus
+ * cuatro esquinas son del mismo color (blanco, negro, azul...), ese fondo pasa a transparente.
  */
-export async function guardarMarca(archivo: Buffer) {
+export async function guardarMarca(archivo: Buffer, fondo: 'claro' | 'oscuro' = 'claro') {
   const esSvg = /<svg[\s>]/i.test(archivo.subarray(0, 4096).toString('utf8'));
   let img = sharp(archivo, { failOn: 'none', density: esSvg ? 600 : undefined }).rotate();
   const meta = await img.metadata().catch(() => null);
@@ -189,12 +189,14 @@ export async function guardarMarca(archivo: Buffer) {
   let transparentes = 0;
   for (let i = 3; i < data.length; i += 4) if (data[i] < 128) transparentes++;
   if (transparentes / (W * H) < 0.02) {
-    // Sin transparencia: si las esquinas son casi blancas, el blanco se vuelve transparente.
-    const esquinas = [0, W - 1, (H - 1) * W, H * W - 1].map((p) => data.subarray(p * 4, p * 4 + 3));
-    if (esquinas.every((c) => c[0] > 235 && c[1] > 235 && c[2] > 235)) {
+    // Sin transparencia: si las esquinas son de un mismo color, ese color de fondo se vuelve transparente.
+    const esquinas = [0, W - 1, (H - 1) * W, H * W - 1].map((p) => [data[p * 4], data[p * 4 + 1], data[p * 4 + 2]]);
+    const f = [0, 1, 2].map((k) => esquinas.map((c) => c[k]).sort((a, b) => a - b)[1]);
+    const lejos = (c: number[]) => Math.max(...c.map((v, k) => Math.abs(v - f[k])));
+    if (esquinas.every((c) => lejos(c) <= 24)) {
       for (let i = 0; i < data.length; i += 4) {
-        const m = Math.min(data[i], data[i + 1], data[i + 2]);
-        if (m > 235) data[i + 3] = Math.round(((255 - m) * 255) / 20);
+        const d = lejos([data[i], data[i + 1], data[i + 2]]);
+        if (d < 40) data[i + 3] = d <= 16 ? 0 : Math.round(((d - 16) * 255) / 24);
       }
     }
   }
@@ -217,7 +219,7 @@ export async function guardarMarca(archivo: Buffer) {
   if (proporcion > 10 || proporcion < 0.5) throw new Error('El logo tiene una forma muy rara para el encabezado. Recórtalo dejando solo la marca.');
 
   const id = crypto.randomBytes(4).toString('hex');
-  const nombre = `logo-${id}.png`;
+  const nombre = `logo-${fondo}-${id}.png`;
   fs.mkdirSync(path.join(DATA_DIR, 'marca'), { recursive: true });
   fs.writeFileSync(path.join(DATA_DIR, 'marca', nombre), salida.data);
   return { archivo: nombre, w: salida.info.width, h: salida.info.height };

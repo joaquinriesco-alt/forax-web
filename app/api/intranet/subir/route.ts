@@ -20,7 +20,7 @@ export async function POST(req: Request) {
   const buffer = Buffer.from(await archivo.arrayBuffer());
   try {
     if (form.get('tipo') === 'marca') {
-      await subirMarca(buffer);
+      await subirMarca(buffer, form.get('fondo') === 'oscuro' ? 'oscuro' : 'claro');
       return Response.json({ ok: true });
     }
     if (form.get('tipo') === 'logo') {
