@@ -85,7 +85,13 @@ export function Footer() {
         </div>
       </div>
       <div className="border-t border-linea">
-        <p className="pagina py-5 text-sm text-gris">© {new Date().getFullYear()} FORAX. Santiago de Chile.</p>
+        <div className="pagina flex items-center justify-between gap-4 py-5 text-sm text-gris">
+          <p>© {new Date().getFullYear()} FORAX. Santiago de Chile.</p>
+          {/* Entrada a la intranet (con clave). */}
+          <a href="/intranet/" rel="nofollow" className="hover:text-azul">
+            RED
+          </a>
+        </div>
       </div>
     </footer>
   );

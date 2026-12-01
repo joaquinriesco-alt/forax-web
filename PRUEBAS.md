@@ -25,6 +25,7 @@ Las imágenes de prueba están en `scripts/prueba/`.
 ```
 OK    contenido en versión 2 con el registro de 159 obras (2, 159)
 OK    la portada parte con varias fotos (4)
+OK    el link RED del pie lleva a la intranet
 OK    sin sesión redirige a entrar
 OK    clave mala muestra error
 OK    clave buena entra al registro
@@ -129,7 +130,7 @@ OK    las páginas públicas responden 200
 OK    después de salir la API pide sesión (401)
 OK    sin errores de JavaScript ([])
 
-105/105 pruebas OK
+106/106 pruebas OK
 ```
 
 # Pruebas del radar comercial (30-nov-2026, con pegar noticia)

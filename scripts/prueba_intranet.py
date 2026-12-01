@@ -68,7 +68,11 @@ async def main():
         chk(c['version'] == 2 and len(c['registro']) == 159, f'contenido en versión 2 con el registro de 159 obras ({c["version"]}, {len(c["registro"])})')
         chk(2 <= len(c['portadas']) <= 10, f'la portada parte con varias fotos ({len(c["portadas"])})')
 
-        # 1. entrar
+        # 1. entrar desde el link RED del pie
+        await pg.goto(B + '/')
+        await pg.click('footer a:has-text("RED")')
+        await pg.wait_for_url('**/intranet/entrar/')
+        chk(True, 'el link RED del pie lleva a la intranet')
         await pg.goto(B + '/intranet/')
         chk('/intranet/entrar' in pg.url, 'sin sesión redirige a entrar')
         await pg.fill('input[name=clave]', 'clave-mala-000')
