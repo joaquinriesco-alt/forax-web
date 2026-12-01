@@ -10,8 +10,15 @@ const nextConfig = {
     serverComponentsExternalPackages: ['sharp', 'pdfkit'],
   },
   async redirects() {
-    // Rutas de la intranet v4.
     return [
+      // www.forax.cl -> forax.cl (una sola dirección para Google).
+      { source: '/:path*', has: [{ type: 'host', value: 'www.forax.cl' }], destination: 'https://forax.cl/:path*', permanent: true },
+      // Rutas de la web antigua (Magic Patterns), para que los links viejos no den 404.
+      { source: '/proyectos/', destination: '/obras/', permanent: true },
+      { source: '/proyectos/:resto*', destination: '/obras/', permanent: true },
+      { source: '/nosotros/', destination: '/quienes-somos/', permanent: true },
+      { source: '/admin/', destination: '/intranet/', permanent: false },
+      // Rutas de la intranet v4.
       { source: '/intranet/obras/nueva/', destination: '/intranet/web/fichas/nueva/', permanent: false },
       { source: '/intranet/obras/:slug/', destination: '/intranet/web/fichas/:slug/', permanent: false },
     ];

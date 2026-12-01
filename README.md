@@ -127,6 +127,23 @@ guarda en `.env.local`. Abre la web y la intranet en `http://localhost:3000`.
 3. En **Variables**, crear `ADMIN_PASSWORD` con tu clave.
 4. Conectar el dominio `forax.cl`.
 
+## Dominio forax.cl
+
+El DNS de forax.cl está en Cloudflare. El correo es Google Workspace (registros MX):
+no se tocan. En Railway, el servicio **web** tiene los dominios `forax.cl` y `www.forax.cl`.
+En Cloudflare → DNS hay que:
+
+| Tipo | Nombre | Contenido |
+| --- | --- | --- |
+| CNAME | `@` (forax.cl) | `fukjpvq1.up.railway.app` |
+| CNAME | `www` | `sj1mcbgh.up.railway.app` |
+| TXT | `_railway-verify` | `railway-verify=2f9774e23695d59ef51538e3a9f90bb57267b315a5e20ec432d3660dd93ba474` |
+| TXT | `_railway-verify.www` | `railway-verify=2827e7f03526c0a899eff5a2a0774aae27097eb149c83dbd130d2054f4e055b4` |
+
+Antes se borran los dos registros A viejos de `forax.cl` y `www` (149.248.202.188, Magic
+Patterns). En SSL/TLS → Overview: **Full** (no Full strict). `www.forax.cl` redirige a
+`forax.cl`, y las rutas viejas `/proyectos`, `/nosotros` y `/admin` redirigen a las nuevas.
+
 ## El registro de obras y el PDF
 
 El registro vive en `contenido.json` y se edita en la intranet. `content/obras.json` es
