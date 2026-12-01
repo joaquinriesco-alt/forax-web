@@ -30,8 +30,21 @@ export type Novedad = {
   fecha: string;
   /** Enlace a la fuente (http/https) o vacío. */
   fuente: string;
+  /** Nota completa (texto pegado o sacado del PDF o la foto). El detalle es el resumen. */
+  texto: string;
+  /** PDF o fotos originales de la noticia. */
+  adjuntos: Adjunto[];
   estado: Estado;
   creada: string;
+};
+
+export type Adjunto = {
+  /** Nombre del archivo guardado en DATA_DIR/radar-adjuntos. */
+  archivo: string;
+  /** Nombre original, para mostrarlo. */
+  nombre: string;
+  tipo: 'pdf' | 'imagen';
+  bytes: number;
 };
 
 export type Accion = {
@@ -44,8 +57,10 @@ export type Accion = {
   vence: string;
   hecha: boolean;
   hechaEn: string | null;
-  /** Novedad de la que salió, si salió de una. */
-  novedad: string | null;
+  /** Noticias y reportajes vinculados (ids de novedades), en el orden en que se agregaron. */
+  novedades: string[];
+  /** Notas propias para tener a mano al llamar. */
+  notas: string;
   creada: string;
 };
 
@@ -59,5 +74,9 @@ export type DatosRadar = {
   importados: string[];
 };
 
-export type CamposNovedad = Partial<Omit<Novedad, 'id' | 'creada'>>;
-export type CamposAccion = Partial<Omit<Accion, 'id' | 'creada' | 'hechaEn'>>;
+export type CamposNovedad = Partial<Omit<Novedad, 'id' | 'creada' | 'adjuntos'>>;
+/** `novedad` es el campo antiguo (una sola noticia por acción); se sigue aceptando al leer. */
+export type CamposAccion = Partial<Omit<Accion, 'id' | 'creada' | 'hechaEn'>> & { novedad?: string | null };
+
+/** Dirección para abrir un adjunto (con sesión). */
+export const urlAdjunto = (archivo: string) => `/api/intranet/radar/adjunto/${archivo}/`;

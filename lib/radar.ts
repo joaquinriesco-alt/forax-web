@@ -3,6 +3,7 @@
 // Vive en la misma carpeta de datos que el contenido de la web (DATA_DIR):
 //   radar.json           estado actual
 //   historial-radar/     copia de cada versión anterior (las últimas 100)
+//   radar-adjuntos/      PDF y fotos originales de las noticias subidas
 //
 // La primera vez que arranca sin radar.json, carga el radar inicial de
 // content/radar-semilla.enc, que va cifrado porque el repositorio es público. La clave está
@@ -17,12 +18,14 @@ import fs from 'node:fs';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { conBloqueo, DATA_DIR } from './contenido';
+import { ARCHIVO_ADJUNTO, borrarAdjuntos } from './radar-adjuntos';
 import {
   ESTADOS,
   FITS,
   RADARES,
   TIPOS_ACCION,
   type Accion,
+  type Adjunto,
   type CamposAccion,
   type CamposNovedad,
   type DatosRadar,
@@ -64,15 +67,39 @@ function aplicarNovedad(n: Novedad, c: CamposNovedad) {
   if (c.fit !== undefined) n.fit = de(FITS, c.fit, n.fit);
   if (c.fecha !== undefined) n.fecha = fechaValida(c.fecha);
   if (c.fuente !== undefined) n.fuente = enlace(c.fuente);
+  if (c.texto !== undefined) n.texto = texto(c.texto, 40000);
   if (c.estado !== undefined) n.estado = de(ESTADOS, c.estado, n.estado);
 }
+
+function adjuntosValidos(v: unknown): Adjunto[] {
+  if (!Array.isArray(v)) return [];
+  const r: Adjunto[] = [];
+  for (const x of v) {
+    const o = (x ?? {}) as Partial<Adjunto>;
+    if (typeof o.archivo !== 'string' || !ARCHIVO_ADJUNTO.test(o.archivo) || r.some((y) => y.archivo === o.archivo)) continue;
+    r.push({
+      archivo: o.archivo,
+      nombre: linea(o.nombre, 120) || o.archivo,
+      tipo: o.archivo.endsWith('.pdf') ? 'pdf' : 'imagen',
+      bytes: typeof o.bytes === 'number' && o.bytes > 0 ? Math.round(o.bytes) : 0,
+    });
+  }
+  return r.slice(0, 12);
+}
+
 
 function aplicarAccion(a: Accion, c: CamposAccion, novedades: Novedad[]) {
   if (c.tipo !== undefined) a.tipo = de(TIPOS_ACCION, c.tipo, a.tipo);
   if (c.texto !== undefined) a.texto = linea(c.texto, 300);
   if (c.quien !== undefined) a.quien = linea(c.quien, 120);
   if (c.vence !== undefined) a.vence = /^\d{4}-\d{2}-\d{2}$/.test(fechaValida(c.vence)) ? fechaValida(c.vence) : '';
-  if (c.novedad !== undefined) a.novedad = typeof c.novedad === 'string' && novedades.some((n) => n.id === c.novedad) ? c.novedad : null;
+  if (c.notas !== undefined) a.notas = texto(c.notas, 8000);
+  // `novedad` (una sola) es el formato antiguo; `novedades` manda si vienen los dos.
+  const pedidas = c.novedades !== undefined ? c.novedades : c.novedad !== undefined ? (c.novedad ? [c.novedad] : []) : undefined;
+  if (pedidas !== undefined) {
+    const lista = Array.isArray(pedidas) ? pedidas : [];
+    a.novedades = lista.filter((id, i): id is string => typeof id === 'string' && lista.indexOf(id) === i && novedades.some((n) => n.id === id)).slice(0, 30);
+  }
   if (c.hecha !== undefined && !!c.hecha !== a.hecha) {
     a.hecha = !!c.hecha;
     a.hechaEn = a.hecha ? new Date().toISOString() : null;
@@ -92,6 +119,8 @@ function novedadVacia(): Novedad {
     fit: 'medio',
     fecha: '',
     fuente: '',
+    texto: '',
+    adjuntos: [],
     estado: 'nueva',
     creada: new Date().toISOString(),
   };
@@ -106,7 +135,8 @@ function accionVacia(): Accion {
     vence: '',
     hecha: false,
     hechaEn: null,
-    novedad: null,
+    novedades: [],
+    notas: '',
     creada: new Date().toISOString(),
   };
 }
@@ -121,6 +151,7 @@ function normalizar(bruto: unknown, otrasNovedades: Novedad[] = []): DatosRadar 
     if (typeof o.id === 'string' && /^[\w-]{4,40}$/.test(o.id) && !novedades.some((y) => y.id === o.id)) n.id = o.id;
     if (typeof o.creada === 'string' && !Number.isNaN(Date.parse(o.creada))) n.creada = o.creada;
     aplicarNovedad(n, o);
+    n.adjuntos = adjuntosValidos(o.adjuntos);
     novedades.push(n);
   }
   const acciones: Accion[] = [];
@@ -241,12 +272,21 @@ function accionDe(d: DatosRadar, id: string): Accion {
   return a;
 }
 
-/** Crea una novedad arriba de la lista. */
-export function crearNovedad(campos: CamposNovedad = {}) {
+/**
+ * Crea una novedad arriba de la lista. Con `accion`, queda vinculada a esa acción (y como ya
+ * se está trabajando, entra como revisada).
+ */
+export function crearNovedad(campos: CamposNovedad = {}, extra: { adjuntos?: Adjunto[]; accion?: string } = {}) {
   return cambiar((d) => {
+    const a = extra.accion ? accionDe(d, extra.accion) : null;
     const n = novedadVacia();
     aplicarNovedad(n, campos);
+    n.adjuntos = adjuntosValidos(extra.adjuntos);
     d.novedades.unshift(n);
+    if (a) {
+      a.novedades.push(n.id);
+      n.estado = 'revisada';
+    }
     return n.id;
   });
 }
@@ -255,29 +295,50 @@ export function editarNovedad(id: string, campos: CamposNovedad) {
   return cambiar((d) => aplicarNovedad(novedadDe(d, id), campos));
 }
 
-/** Borra la novedad. Sus acciones se mantienen, sin el vínculo. */
-export function borrarNovedad(id: string) {
-  return cambiar((d) => {
-    novedadDe(d, id);
+/** Borra la novedad y sus adjuntos. Sus acciones se mantienen, sin el vínculo. */
+export async function borrarNovedad(id: string) {
+  let adjuntos: Adjunto[] = [];
+  const r = await cambiar((d) => {
+    adjuntos = novedadDe(d, id).adjuntos;
     d.novedades = d.novedades.filter((n) => n.id !== id);
-    for (const a of d.acciones) if (a.novedad === id) a.novedad = null;
+    for (const a of d.acciones) a.novedades = a.novedades.filter((x) => x !== id);
   });
+  borrarAdjuntos(adjuntos.map((x) => x.archivo));
+  return r;
 }
 
-/** Crea una acción. Si sale de una novedad nueva, la novedad pasa a revisada. */
+/** Las novedades nuevas que se vinculan a una acción pasan a revisadas. */
+function marcarRevisadas(d: DatosRadar, ids: string[]) {
+  for (const n of d.novedades) if (ids.includes(n.id) && n.estado === 'nueva') n.estado = 'revisada';
+}
+
+/** Crea una acción. */
 export function crearAccion(campos: CamposAccion = {}) {
   return cambiar((d) => {
     const a = accionVacia();
     aplicarAccion(a, campos, d.novedades);
     d.acciones.push(a);
-    const n = a.novedad ? d.novedades.find((x) => x.id === a.novedad) : undefined;
-    if (n && n.estado === 'nueva') n.estado = 'revisada';
+    marcarRevisadas(d, a.novedades);
     return a.id;
   });
 }
 
 export function editarAccion(id: string, campos: CamposAccion) {
-  return cambiar((d) => aplicarAccion(accionDe(d, id), campos, d.novedades));
+  return cambiar((d) => {
+    const a = accionDe(d, id);
+    const antes = [...a.novedades];
+    aplicarAccion(a, campos, d.novedades);
+    marcarRevisadas(d, a.novedades.filter((x) => !antes.includes(x)));
+  });
+}
+
+/** Para la ruta de adjuntos: el adjunto existe en alguna novedad. */
+export function buscarAdjunto(archivo: string): Adjunto | undefined {
+  for (const n of leerRadar().novedades) {
+    const x = n.adjuntos.find((y) => y.archivo === archivo);
+    if (x) return x;
+  }
+  return undefined;
 }
 
 export function borrarAccion(id: string) {

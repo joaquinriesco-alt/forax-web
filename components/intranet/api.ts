@@ -25,7 +25,7 @@ export async function accion(cuerpo: Record<string, unknown>): Promise<Respuesta
   }
 }
 
-export type RespuestaRadar = { ok?: boolean; error?: string; id?: string; radar?: import('@/lib/radar-tipos').DatosRadar };
+export type RespuestaRadar = { ok?: boolean; error?: string; id?: string; aviso?: string; radar?: import('@/lib/radar-tipos').DatosRadar };
 
 export async function radar(cuerpo: Record<string, unknown>): Promise<RespuestaRadar> {
   try {
@@ -34,6 +34,20 @@ export async function radar(cuerpo: Record<string, unknown>): Promise<RespuestaR
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(cuerpo),
     });
+    return (await leer(r)) as RespuestaRadar;
+  } catch {
+    return { error: 'Sin conexión. Revisa internet e intenta de nuevo.' };
+  }
+}
+
+/** Noticia en PDF o foto (una o varias capturas), con texto o enlace opcional. */
+export async function subirNoticia(archivos: File[], texto: string, accion?: string): Promise<RespuestaRadar> {
+  const form = new FormData();
+  for (const f of archivos) form.append('archivo', f);
+  if (texto) form.append('texto', texto);
+  if (accion) form.append('accion', accion);
+  try {
+    const r = await fetch('/api/intranet/radar/noticia/', { method: 'POST', body: form });
     return (await leer(r)) as RespuestaRadar;
   } catch {
     return { error: 'Sin conexión. Revisa internet e intenta de nuevo.' };

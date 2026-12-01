@@ -45,24 +45,37 @@ versión 4:5 lista para LinkedIn e Instagram (`posts/`).
 
 ### Radar comercial (`/intranet/radar/`)
 
-Una página tipo Notion con dos partes: arriba las **novedades** que traen los radares
-(expansión de empresas, brokers, permisos municipales, arquitectos) y abajo las
-**acciones** por hacer (llamar, escribir, contactar, reunión, buscar, revisar).
+Una página tipo Notion con dos partes: arriba las **acciones** por hacer (llamar,
+escribir, contactar, reunión, buscar, revisar) y abajo las **novedades** que traen los
+radares (expansión de empresas, brokers, permisos municipales, arquitectos). Cada acción
+tiene su ficha con las noticias que la explican y notas propias, para llamar informado.
 
 | Qué | Cómo |
 | --- | --- |
-| Pegar una noticia | En **Pegar noticia**, arriba: el enlace, el texto copiado o ambos, y **Agregar al radar**. Queda arriba como novedad nueva (radar Expansión salvo que hable de permisos, arquitectos o brokers). Con enlace, toma el título, la bajada y la fecha de la página; del texto saca la empresa y cifras (US$, UF, m², tiendas o sucursales) cuando las encuentra. Lo demás se corrige a mano |
+| Ver la info de una acción | Tocar la acción. Se abre su ficha: tipo, con quién, para cuándo, **Mis notas** y **Noticias y reportajes** (resumen, la nota completa, el PDF o las fotos y el enlace). La flecha la cierra |
+| Agregar una noticia a una acción | En su ficha: pegar enlace o texto, o **Subir PDF o foto**, y **Agregar a la acción**. También se puede elegir una que ya está en el radar. **Quitar** la saca de la acción, no del radar |
+| Agregar una noticia al radar | En **Agregar noticia**, arriba de las novedades: enlace, texto, PDF o fotos, y **Agregar al radar**. Queda como novedad nueva (radar Expansión salvo que hable de permisos, arquitectos o brokers) |
+| Noticias del DF (con suscripción) | Guardar la nota como PDF (Compartir > Imprimir > PDF) o sacar capturas. Varias capturas de la misma nota se juntan en una noticia y no repiten el pedazo que se solapa al hacer scroll. Se guarda el original |
+| Qué saca solo | Titular, fecha de la nota, empresa y cifras (US$, UF, m², tiendas o sucursales). Con enlace, el título, la bajada y la fecha de la página. Lo demás se corrige a mano |
 | Editar cualquier texto | Clic y escribir. Se guarda solo al dejar de escribir, al salir del campo o con Enter. Escape deshace |
 | Radar, fit y tipo | Las etiquetas de color son menús: clic para cambiar |
 | Filtrar novedades | Por radar (Todas, Expansión, Brokers, Permisos, Arquitectos) y por estado (Activas, Por revisar, Descartadas) |
-| Crear una acción desde una novedad | **+ Acción** en la novedad. Queda ligada y la novedad pasa a revisada |
-| Acción nueva suelta | Escribirla en la última fila y Enter |
+| Crear una acción desde una novedad | **+ Acción** en la novedad. Queda ligada, se abre su ficha y la novedad pasa a revisada. Cada novedad muestra sus acciones; tocarlas abre la ficha |
+| Acción nueva suelta | Escribirla en la fila de abajo de las acciones (se puede elegir la noticia) y Enter |
 | Marcar hecha | El cuadro de la izquierda. Pasa a **acciones hechas**, abajo; se puede desmarcar |
 | Para cuándo | Las vencidas se ven en rojo y suben primeras |
 
+**Cómo lee los archivos.** Los PDF se leen con `unpdf` (arma los párrafos según el tamaño
+de la letra, así el titular no se pega con la bajada). Las fotos se leen con OCR en
+español (`tesseract.js`, con el idioma incluido en `node_modules/@tesseract.js-data/spa`;
+no sale a internet), una a la vez, unos segundos por foto. Un PDF escaneado (solo imagen)
+no trae texto: la intranet avisa que conviene subirlo como foto. Límites: 8 archivos por
+noticia, 20 MB cada uno y 60 MB en total. Las fotos se guardan como JPG de hasta 2.400 px.
+
 Se guarda en `DATA_DIR/radar.json`, con una copia de cada versión en
-`DATA_DIR/historial-radar/` (las últimas 100). Respaldar la carpeta de datos respalda
-también el radar.
+`DATA_DIR/historial-radar/` (las últimas 100). Los PDF y fotos van en
+`DATA_DIR/radar-adjuntos/` y solo se abren con sesión. Respaldar la carpeta de datos
+respalda también el radar. Al borrar una novedad se borran sus archivos.
 
 **Radar inicial.** El repositorio es público, así que el listado de prospectos va cifrado
 en `content/radar-semilla.enc`. La clave está solo en la variable `RADAR_CLAVE` de Railway.

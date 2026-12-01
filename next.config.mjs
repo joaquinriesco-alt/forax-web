@@ -6,8 +6,8 @@ const nextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
   experimental: {
-    // sharp y pdfkit se usan tal cual en el servidor, sin empaquetar (leen archivos propios).
-    serverComponentsExternalPackages: ['sharp', 'pdfkit'],
+    // Se usan tal cual en el servidor, sin empaquetar (leen archivos propios o arrancan workers).
+    serverComponentsExternalPackages: ['sharp', 'pdfkit', 'tesseract.js', 'unpdf'],
   },
   async redirects() {
     return [

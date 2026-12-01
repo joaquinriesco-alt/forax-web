@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 type Pedido =
   | { op: 'crearNovedad'; campos?: CamposNovedad }
-  | { op: 'pegarNoticia'; texto: string }
+  | { op: 'pegarNoticia'; texto: string; accion?: string }
   | { op: 'editarNovedad'; id: string; campos: CamposNovedad }
   | { op: 'borrarNovedad'; id: string }
   | { op: 'crearAccion'; campos?: CamposAccion }
@@ -30,7 +30,7 @@ export async function POST(req: Request) {
       case 'pegarNoticia': {
         const texto = typeof p.texto === 'string' ? p.texto.trim() : '';
         if (!texto) throw new ErrorRadar('Pega el enlace o el texto de la noticia.');
-        r = await crearNovedad(await leerNoticia(texto, hoySantiago()));
+        r = await crearNovedad(await leerNoticia(texto, hoySantiago()), { accion: typeof p.accion === 'string' && p.accion ? p.accion : undefined });
         break;
       }
       case 'editarNovedad':

@@ -1,12 +1,14 @@
 'use client';
 
-// Radar comercial: novedades arriba, acciones abajo. Todo se edita en la misma página y se
-// guarda solo (al dejar de escribir o al salir del campo), como en Notion.
+// Radar comercial. Arriba, las acciones: al tocar una se abre su ficha con mis notas y las
+// noticias o reportajes vinculados, para llamar informado. Abajo, las novedades (las señales
+// de los radares). Todo se edita en la misma página y se guarda solo, como en Notion.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   FITS,
   RADARES,
   TIPOS_ACCION,
+  urlAdjunto,
   type Accion,
   type CamposAccion,
   type CamposNovedad,
@@ -16,7 +18,7 @@ import {
   type RadarId,
   type TipoAccion,
 } from '@/lib/radar-tipos';
-import { radar as pedir } from './api';
+import { radar as pedir, subirNoticia, type RespuestaRadar } from './api';
 import { Aviso, BotonConfirmar } from './ui';
 
 const NOMBRE_RADAR = Object.fromEntries(RADARES.map((r) => [r.id, r.nombre])) as Record<RadarId, string>;
@@ -43,12 +45,27 @@ const COLOR_TIPO: Record<TipoAccion, string> = {
 
 type FiltroRadar = 'todas' | RadarId;
 type Vista = 'activas' | 'nuevas' | 'descartadas';
+type Agregar = (texto: string, archivos: File[]) => Promise<RespuestaRadar>;
+
+const plural = (n: number, uno: string, varios: string) => (n === 1 ? `1 ${uno}` : `${n} ${varios}`);
+
+/** "lun 7 dic" para AAAA-MM-DD; "dic 2026" para AAAA-MM. */
+function fechaCorta(f: string): string {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(f)) {
+    return new Intl.DateTimeFormat('es-CL', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).format(new Date(`${f}T12:00:00Z`)).replace(/\./g, '').replace(',', '');
+  }
+  if (/^\d{4}-\d{2}$/.test(f)) {
+    return new Intl.DateTimeFormat('es-CL', { month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${f}-15T12:00:00Z`)).replace(/\./g, '');
+  }
+  return f;
+}
 
 export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
   const [datos, setDatos] = useState(inicial);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [foco, setFoco] = useState<string | null>(null);
+  const [abierta, setAbierta] = useState<string | null>(null);
   const [filtro, setFiltro] = useState<FiltroRadar>('todas');
   const [vista, setVista] = useState<Vista>('activas');
   // Mientras hay pedidos en vuelo se muestra el cambio al tiro; al terminar todos, la página
@@ -56,11 +73,11 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
   const enVuelo = useRef(0);
   const mejor = useRef(inicial);
 
-  async function enviar(cuerpo: Record<string, unknown>, optimista?: (d: DatosRadar) => DatosRadar) {
+  async function ejecutar(pedido: () => Promise<RespuestaRadar>, optimista?: (d: DatosRadar) => DatosRadar) {
     if (optimista) setDatos(optimista);
     enVuelo.current += 1;
     setGuardando(true);
-    const r = await pedir(cuerpo);
+    const r = await pedido();
     if (r.radar && r.radar.rev > mejor.current.rev) mejor.current = r.radar;
     setError(r.error ?? null);
     enVuelo.current -= 1;
@@ -70,6 +87,7 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
     }
     return r;
   }
+  const enviar = (cuerpo: Record<string, unknown>, optimista?: (d: DatosRadar) => DatosRadar) => ejecutar(() => pedir(cuerpo), optimista);
 
   const editarNovedad = (id: string, campos: CamposNovedad) =>
     enviar({ op: 'editarNovedad', id, campos }, (d) => ({
@@ -87,6 +105,11 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
       ),
     }));
 
+  const borrarAccion = (id: string) => {
+    if (abierta === id) setAbierta(null);
+    return enviar({ op: 'borrarAccion', id }, (d) => ({ ...d, acciones: d.acciones.filter((x) => x.id !== id) }));
+  };
+
   async function nuevaNovedad() {
     const campos: CamposNovedad = filtro === 'todas' ? {} : { radar: filtro };
     if (vista === 'descartadas') setVista('activas');
@@ -94,25 +117,37 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
     if (r.id) setFoco(`titulo-${r.id}`);
   }
 
-  async function pegarNoticia(texto: string) {
-    setFiltro('todas');
-    setVista('activas');
-    const r = await enviar({ op: 'pegarNoticia', texto });
-    if (r.id) setFoco(`titulo-${r.id}`);
+  /** Noticia pegada o subida. Desde una acción queda vinculada a ella; si no, arriba en novedades. */
+  async function agregarNoticia(texto: string, archivos: File[], accion?: string) {
+    if (!accion) {
+      setFiltro('todas');
+      setVista('activas');
+    }
+    const r = archivos.length ? await ejecutar(() => subirNoticia(archivos, texto, accion)) : await enviar({ op: 'pegarNoticia', texto, accion });
+    if (r.id && !accion) setFoco(`titulo-${r.id}`);
     return r;
   }
 
-  async function nuevaAccion(campos: CamposAccion) {
+  function abrirAccion(id: string, enfocar = false) {
+    setAbierta(id);
+    if (enfocar) setFoco(`accion-${id}`);
+    setTimeout(() => document.getElementById(`a-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
+
+  async function nuevaAccion(campos: CamposAccion, enfocar = true) {
     const r = await enviar({ op: 'crearAccion', campos });
-    if (r.id) setFoco(`accion-${r.id}`);
+    if (r.id) abrirAccion(r.id, enfocar);
     return r;
   }
 
   function irANovedad(n: Novedad) {
     setFiltro('todas');
     setVista(n.estado === 'descartada' ? 'descartadas' : 'activas');
-    setTimeout(() => document.getElementById(`n-${n.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50);
+    setTimeout(() => document.getElementById(`n-${n.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   }
+
+  const vincular = (a: Accion, id: string) => editarAccion(a.id, { novedades: [...a.novedades.filter((x) => x !== id), id] });
+  const desvincular = (a: Accion, id: string) => editarAccion(a.id, { novedades: a.novedades.filter((x) => x !== id) });
 
   // ---------------------------------------------------------------- derivados
   const nuevas = datos.novedades.filter((n) => n.estado === 'nueva').length;
@@ -125,10 +160,30 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
     vista === 'activas' ? n.estado !== 'descartada' : vista === 'nuevas' ? n.estado === 'nueva' : n.estado === 'descartada';
   const visibles = datos.novedades.filter((n) => (filtro === 'todas' || n.radar === filtro) && enVista(n));
   const porRadar = (id: FiltroRadar) => datos.novedades.filter((n) => (id === 'todas' || n.radar === id) && enVista(n)).length;
-  const accionesDe = (id: string) => datos.acciones.filter((a) => a.novedad === id);
+  const accionesDe = (id: string) => datos.acciones.filter((a) => a.novedades.includes(id));
   const novedadPorId = new Map(datos.novedades.map((n) => [n.id, n]));
+  const activas = datos.novedades.filter((n) => n.estado !== 'descartada');
 
   const enfocado = (clave: string) => (foco === clave ? () => setFoco(null) : undefined);
+
+  const fila = (a: Accion) => (
+    <FilaAccion
+      key={a.id}
+      a={a}
+      hoy={hoy}
+      abierta={abierta === a.id}
+      alternar={() => setAbierta(abierta === a.id ? null : a.id)}
+      vinculadas={a.novedades.map((id) => novedadPorId.get(id)).filter((n): n is Novedad => !!n)}
+      paraVincular={activas.filter((n) => !a.novedades.includes(n.id))}
+      autoFoco={enfocado(`accion-${a.id}`)}
+      editar={(c) => editarAccion(a.id, c)}
+      borrar={() => borrarAccion(a.id)}
+      vincular={(id) => vincular(a, id)}
+      desvincular={(id) => desvincular(a, id)}
+      agregar={(texto, archivos) => agregarNoticia(texto, archivos, a.id)}
+      irANovedad={irANovedad}
+    />
+  );
 
   return (
     <div className="mx-auto max-w-[960px]">
@@ -136,9 +191,9 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
         <div>
           <h1 className="text-3xl md:text-4xl">Radar comercial</h1>
           <p className="mt-2 text-gris">
-            {nuevas === 1 ? '1 novedad por revisar' : `${nuevas} novedades por revisar`} · {pendientes.length}{' '}
-            {pendientes.length === 1 ? 'acción pendiente' : 'acciones pendientes'}
-            {vencidas > 0 && <span className="text-[#B42318]"> · {vencidas === 1 ? '1 vencida' : `${vencidas} vencidas`}</span>}
+            {plural(pendientes.length, 'acción pendiente', 'acciones pendientes')}
+            {vencidas > 0 && <span className="text-[#B42318]"> · {plural(vencidas, 'vencida', 'vencidas')}</span>} ·{' '}
+            {plural(nuevas, 'novedad por revisar', 'novedades por revisar')}
           </p>
         </div>
         <p className="text-sm text-gris" role="status" aria-live="polite">
@@ -150,8 +205,28 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
         <Aviso texto={error} />
       </div>
 
+      {/* ---------------------------------------------------------- acciones */}
+      <section aria-labelledby="t-acciones" id="acciones" className="mt-8">
+        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-tinta pb-3">
+          <h2 id="t-acciones" className="text-2xl">Acciones</h2>
+          <p className="text-sm text-gris">Toca una para ver sus noticias y tus notas.</p>
+        </div>
+
+        {pendientes.length === 0 && <p className="py-6 text-gris">Sin acciones pendientes.</p>}
+        <ul>{pendientes.map(fila)}</ul>
+
+        <NuevaAccion novedades={activas} crear={(tipo, texto, novedad) => nuevaAccion({ tipo, texto, novedades: novedad ? [novedad] : [] }, false)} />
+
+        {hechas.length > 0 && (
+          <details className="mt-6">
+            <summary className="cursor-pointer select-none py-2 text-sm text-gris hover:text-tinta">{plural(hechas.length, 'acción hecha', 'acciones hechas')}</summary>
+            <ul className="mt-1">{hechas.map(fila)}</ul>
+          </details>
+        )}
+      </section>
+
       {/* ---------------------------------------------------------- novedades */}
-      <section aria-labelledby="t-novedades" className="mt-8">
+      <section aria-labelledby="t-novedades" className="mt-16">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-tinta pb-3">
           <h2 id="t-novedades" className="text-2xl">Novedades</h2>
           <button type="button" className="btn-secundario" onClick={nuevaNovedad}>
@@ -159,7 +234,7 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
           </button>
         </div>
 
-        <PegarNoticia pegar={pegarNoticia} />
+        <AgregarNoticia agregar={(texto, archivos) => agregarNoticia(texto, archivos)} />
 
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar por radar">
@@ -192,75 +267,320 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
               <ItemNovedad
                 key={n.id}
                 n={n}
-                nAcciones={accionesDe(n.id).length}
+                acciones={accionesDe(n.id)}
                 autoFoco={enfocado(`titulo-${n.id}`)}
                 editar={(c) => editarNovedad(n.id, c)}
                 borrar={() => enviar({ op: 'borrarNovedad', id: n.id }, (d) => ({ ...d, novedades: d.novedades.filter((x) => x.id !== n.id) }))}
                 crearAccion={() =>
-                  nuevaAccion({ tipo: 'Contactar', texto: n.empresa ? `Contactar a ${n.empresa}` : '', quien: n.empresa, novedad: n.id })
+                  nuevaAccion({ tipo: 'Contactar', texto: n.empresa ? `Contactar a ${n.empresa}` : '', quien: n.empresa, novedades: [n.id] })
                 }
+                abrirAccion={(id) => abrirAccion(id)}
               />
             ))}
           </ul>
         )}
       </section>
+    </div>
+  );
+}
 
-      {/* ---------------------------------------------------------- acciones */}
-      <section aria-labelledby="t-acciones" id="acciones" className="mt-16">
-        <div className="flex flex-wrap items-end justify-between gap-3 border-b border-tinta pb-3">
-          <h2 id="t-acciones" className="text-2xl">Acciones</h2>
-          <p className="text-sm text-gris">Ordenadas por fecha. Marca el cuadro cuando la hagas.</p>
+// ------------------------------------------------------------------ acción
+
+function FilaAccion({
+  a,
+  hoy,
+  abierta,
+  alternar,
+  vinculadas,
+  paraVincular,
+  autoFoco,
+  editar,
+  borrar,
+  vincular,
+  desvincular,
+  agregar,
+  irANovedad,
+}: {
+  a: Accion;
+  hoy: string;
+  abierta: boolean;
+  alternar: () => void;
+  vinculadas: Novedad[];
+  paraVincular: Novedad[];
+  autoFoco?: () => void;
+  editar: (c: CamposAccion) => void;
+  borrar: () => void;
+  vincular: (id: string) => void;
+  desvincular: (id: string) => void;
+  agregar: Agregar;
+  irANovedad: (n: Novedad) => void;
+}) {
+  const vencida = !a.hecha && !!a.vence && a.vence < hoy;
+  const esHoy = !a.hecha && a.vence === hoy;
+  return (
+    <li id={`a-${a.id}`} data-accion={a.id} className="scroll-mt-20 border-b border-linea">
+      <div className="flex items-start gap-3 py-2.5">
+        <input
+          type="checkbox"
+          checked={a.hecha}
+          onChange={(e) => editar({ hecha: e.target.checked })}
+          className="mt-1 h-4 w-4 shrink-0 cursor-pointer accent-azul"
+          aria-label={a.hecha ? `Desmarcar: ${a.texto}` : `Marcar hecha: ${a.texto}`}
+        />
+        {abierta ? (
+          <>
+            <div className="min-w-0 flex-1">
+              <Campo
+                valor={a.texto}
+                guardar={(v) => editar({ texto: v })}
+                placeholder="Qué hay que hacer"
+                etiqueta="Qué hacer"
+                className={`!-my-1 text-lg font-medium leading-snug ${a.hecha ? 'text-gris line-through' : ''}`}
+                envolver
+                autoFoco={autoFoco}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={alternar}
+              aria-expanded
+              aria-controls={`ficha-${a.id}`}
+              aria-label="Cerrar la ficha"
+              className="-mr-1 rounded-[3px] px-1.5 text-lg leading-none text-gris hover:bg-niebla hover:text-tinta"
+            >
+              <span aria-hidden className="inline-block rotate-90">
+                ›
+              </span>
+            </button>
+          </>
+        ) : (
+          <button type="button" onClick={alternar} aria-expanded={false} aria-controls={`ficha-${a.id}`} className="group flex min-w-0 flex-1 items-start gap-2 text-left">
+            <span className="min-w-0 flex-1">
+              <span className={`block leading-snug group-hover:text-azul ${a.hecha ? 'text-gris line-through' : ''}`}>{a.texto || 'Sin descripción'}</span>
+              <span className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-sm text-gris">
+                <span className={`pildora px-2 ${COLOR_TIPO[a.tipo]}`}>{a.tipo}</span>
+                {a.quien && <span className="min-w-0 truncate">{a.quien}</span>}
+                {a.vence && (
+                  <span className={vencida ? 'text-[#B42318]' : esHoy ? 'font-medium text-[#9A3412]' : ''}>
+                    {fechaCorta(a.vence)}
+                    {vencida ? ' · vencida' : esHoy ? ' · hoy' : ''}
+                  </span>
+                )}
+                {vinculadas.length > 0 && <span data-cuenta-noticias>{plural(vinculadas.length, 'noticia', 'noticias')}</span>}
+                {a.notas.trim() && <span>con notas</span>}
+              </span>
+            </span>
+            <span aria-hidden className="mt-0.5 text-lg leading-none text-gris">
+              ›
+            </span>
+          </button>
+        )}
+      </div>
+      {abierta && (
+        <FichaAccion
+          a={a}
+          vinculadas={vinculadas}
+          paraVincular={paraVincular}
+          editar={editar}
+          borrar={borrar}
+          vincular={vincular}
+          desvincular={desvincular}
+          agregar={agregar}
+          irANovedad={irANovedad}
+        />
+      )}
+    </li>
+  );
+}
+
+function FichaAccion({
+  a,
+  vinculadas,
+  paraVincular,
+  editar,
+  borrar,
+  vincular,
+  desvincular,
+  agregar,
+  irANovedad,
+}: {
+  a: Accion;
+  vinculadas: Novedad[];
+  paraVincular: Novedad[];
+  editar: (c: CamposAccion) => void;
+  borrar: () => void;
+  vincular: (id: string) => void;
+  desvincular: (id: string) => void;
+  agregar: Agregar;
+  irANovedad: (n: Novedad) => void;
+}) {
+  return (
+    <div id={`ficha-${a.id}`} className="mb-4 rounded-[3px] border border-linea bg-white p-4 md:ml-7 md:p-5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <Pildora
+          etiqueta="Tipo"
+          valor={a.tipo}
+          opciones={TIPOS_ACCION.map((t) => [t, t] as [TipoAccion, string])}
+          color={COLOR_TIPO[a.tipo]}
+          cambiar={(v) => editar({ tipo: v })}
+        />
+        <div className="min-w-[10rem] flex-1">
+          <Campo valor={a.quien} guardar={(v) => editar({ quien: v })} placeholder="Con quién" etiqueta="Con quién" className="text-[0.9375rem]" />
         </div>
+        <input
+          type="date"
+          value={a.vence}
+          onChange={(e) => editar({ vence: e.target.value })}
+          aria-label="Para cuándo"
+          className="campo-linea !mx-0 w-[9.5rem] text-sm text-gris"
+        />
+        <BotonConfirmar texto="Borrar acción" confirmar="¿Borrar la acción?" onConfirmar={borrar} className="btn-borrar" />
+      </div>
 
-        <div className="hidden grid-cols-[1.5rem_6.5rem_1fr_12rem_10rem_4.5rem] gap-x-3 border-b border-linea py-2 text-xs text-gris md:grid">
-          <span />
-          <span>Tipo</span>
-          <span className="px-1.5">Qué hacer</span>
-          <span className="px-1.5">Con quién</span>
-          <span className="px-1.5">Para cuándo</span>
-          <span />
-        </div>
+      <h3 className="mt-5 text-sm font-medium">Mis notas</h3>
+      <Campo
+        valor={a.notas}
+        guardar={(v) => editar({ notas: v })}
+        placeholder="Lo que hay que saber antes de llamar: quién es, qué conversaron, qué ofrecer…"
+        etiqueta="Mis notas"
+        multilinea
+        className="text-[0.9375rem]"
+      />
 
-        {pendientes.length === 0 && <p className="py-6 text-gris">Sin acciones pendientes.</p>}
-        <ul>
-          {pendientes.map((a) => (
-            <FilaAccion
-              key={a.id}
-              a={a}
-              hoy={hoy}
-              novedad={a.novedad ? novedadPorId.get(a.novedad) : undefined}
-              autoFoco={enfocado(`accion-${a.id}`)}
-              editar={(c) => editarAccion(a.id, c)}
-              borrar={() => enviar({ op: 'borrarAccion', id: a.id }, (d) => ({ ...d, acciones: d.acciones.filter((x) => x.id !== a.id) }))}
-              irANovedad={irANovedad}
-            />
+      <h3 className="mt-5 text-sm font-medium">
+        Noticias y reportajes {vinculadas.length > 0 && <span className="font-normal text-gris">{vinculadas.length}</span>}
+      </h3>
+      {vinculadas.length === 0 ? (
+        <p className="mt-1 text-sm text-gris">Todavía no hay noticias en esta acción. Sube un PDF o una foto, pega un enlace o elige una del radar.</p>
+      ) : (
+        <ul className="mt-1">
+          {vinculadas.map((n) => (
+            <TarjetaNoticia key={n.id} n={n} quitar={() => desvincular(n.id)} irA={() => irANovedad(n)} />
           ))}
         </ul>
+      )}
 
-        <NuevaAccion crear={(tipo, texto) => nuevaAccion({ tipo, texto })} />
-
-        {hechas.length > 0 && (
-          <details className="mt-6">
-            <summary className="cursor-pointer select-none py-2 text-sm text-gris hover:text-tinta">
-              {hechas.length === 1 ? '1 acción hecha' : `${hechas.length} acciones hechas`}
-            </summary>
-            <ul className="mt-1">
-              {hechas.map((a) => (
-                <FilaAccion
-                  key={a.id}
-                  a={a}
-                  hoy={hoy}
-                  novedad={a.novedad ? novedadPorId.get(a.novedad) : undefined}
-                  editar={(c) => editarAccion(a.id, c)}
-                  borrar={() => enviar({ op: 'borrarAccion', id: a.id }, (d) => ({ ...d, acciones: d.acciones.filter((x) => x.id !== a.id) }))}
-                  irANovedad={irANovedad}
-                />
-              ))}
-            </ul>
-          </details>
-        )}
-      </section>
+      <AgregarNoticia accion={a.id} agregar={agregar} />
+      {paraVincular.length > 0 && (
+        <label className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-gris">
+          O elige una que ya está en el radar
+          <select
+            value=""
+            onChange={(e) => e.target.value && vincular(e.target.value)}
+            aria-label="Vincular una novedad del radar"
+            className="campo-linea !mx-0 min-w-0 max-w-full flex-1 text-sm text-tinta"
+          >
+            <option value="">Elegir…</option>
+            {paraVincular.map((n) => (
+              <option key={n.id} value={n.id}>
+                {(n.empresa ? `${n.empresa} — ` : '') + (n.titulo || 'Sin título').slice(0, 80)}
+              </option>
+            ))}
+          </select>
+        </label>
+      )}
     </div>
+  );
+}
+
+/** Noticia vinculada a una acción, para leer antes de llamar. */
+function TarjetaNoticia({ n, quitar, irA }: { n: Novedad; quitar: () => void; irA: () => void }) {
+  const [entero, setEntero] = useState(false);
+  const largo = n.detalle.length > 320;
+  const pdfs = n.adjuntos.filter((x) => x.tipo === 'pdf');
+  const fotos = n.adjuntos.filter((x) => x.tipo === 'imagen');
+  const meta = [n.empresa, n.monto, n.fecha && fechaCorta(n.fecha)].filter(Boolean).join(' · ');
+  return (
+    <li className="border-t border-linea py-3 first:border-t-0" data-noticia={n.id}>
+      <p className="font-medium leading-snug">{n.titulo || 'Sin título'}</p>
+      {meta && <p className="mt-0.5 text-sm text-gris">{meta}</p>}
+      {n.detalle && (
+        <>
+          <p className={`mt-2 whitespace-pre-line text-[0.9375rem] leading-relaxed ${largo && !entero ? 'line-clamp-5' : ''}`}>{n.detalle}</p>
+          {largo && (
+            <button type="button" onClick={() => setEntero(!entero)} className="mt-1 text-sm text-azul hover:underline">
+              {entero ? 'Ver menos' : 'Ver más'}
+            </button>
+          )}
+        </>
+      )}
+      {n.texto && (
+        <details className="mt-2">
+          <summary className="cursor-pointer select-none text-sm text-azul">Leer la nota completa</summary>
+          <div className="mt-2 whitespace-pre-line border-l-2 border-linea pl-3 text-[0.9375rem] leading-relaxed">{n.texto}</div>
+        </details>
+      )}
+      <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
+        {n.fuente && (
+          <a href={n.fuente} target="_blank" rel="noreferrer" className="text-azul hover:underline">
+            Abrir fuente ↗
+          </a>
+        )}
+        {pdfs.map((x, i) => (
+          <a key={x.archivo} href={urlAdjunto(x.archivo)} target="_blank" rel="noreferrer" className="text-azul hover:underline">
+            {pdfs.length > 1 ? `PDF ${i + 1}` : 'PDF'} ↗
+          </a>
+        ))}
+        {fotos.map((x, i) => (
+          <a key={x.archivo} href={urlAdjunto(x.archivo)} target="_blank" rel="noreferrer" className="text-azul hover:underline">
+            {fotos.length > 1 ? `Foto ${i + 1}` : 'Foto'} ↗
+          </a>
+        ))}
+        <button type="button" onClick={irA} className="text-gris hover:text-azul">
+          Editar en novedades
+        </button>
+        <BotonConfirmar texto="Quitar" confirmar="¿Quitar de la acción?" onConfirmar={quitar} className="btn-borrar" />
+      </div>
+    </li>
+  );
+}
+
+function NuevaAccion({ novedades, crear }: { novedades: Novedad[]; crear: (tipo: TipoAccion, texto: string, novedad: string) => Promise<unknown> }) {
+  const [tipo, setTipo] = useState<TipoAccion>('Contactar');
+  const [texto, setTexto] = useState('');
+  const [novedad, setNovedad] = useState('');
+  return (
+    <form
+      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-linea py-2.5"
+      onSubmit={async (e) => {
+        e.preventDefault();
+        const t = texto.trim();
+        if (!t) return;
+        setTexto('');
+        setNovedad('');
+        await crear(tipo, t, novedad);
+      }}
+    >
+      <span className="w-4 text-center text-gris" aria-hidden>
+        +
+      </span>
+      <Pildora
+        etiqueta="Tipo de la nueva acción"
+        valor={tipo}
+        opciones={TIPOS_ACCION.map((t) => [t, t] as [TipoAccion, string])}
+        color={COLOR_TIPO[tipo]}
+        cambiar={setTipo}
+      />
+      <input
+        value={texto}
+        onChange={(e) => setTexto(e.target.value)}
+        maxLength={300}
+        placeholder="Nueva acción: escribe y presiona Enter"
+        aria-label="Nueva acción"
+        className="campo-linea min-w-[12rem] flex-1"
+      />
+      <select value={novedad} onChange={(e) => setNovedad(e.target.value)} aria-label="Noticia de la nueva acción" className="campo-linea !mx-0 w-auto max-w-[16rem] text-sm text-gris">
+        <option value="">Sin noticia</option>
+        {novedades.map((n) => (
+          <option key={n.id} value={n.id}>
+            {(n.empresa || n.titulo || 'Sin título').slice(0, 50)}
+          </option>
+        ))}
+      </select>
+      <button type="submit" className="btn-secundario" disabled={!texto.trim()}>
+        Agregar
+      </button>
+    </form>
   );
 }
 
@@ -268,18 +588,20 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
 
 function ItemNovedad({
   n,
-  nAcciones,
+  acciones,
   autoFoco,
   editar,
   borrar,
   crearAccion,
+  abrirAccion,
 }: {
   n: Novedad;
-  nAcciones: number;
+  acciones: Accion[];
   autoFoco?: () => void;
   editar: (c: CamposNovedad) => void;
   borrar: () => void;
   crearAccion: () => void;
+  abrirAccion: (id: string) => void;
 }) {
   return (
     <li id={`n-${n.id}`} className={`group scroll-mt-24 border-b border-linea py-5 ${n.estado === 'descartada' ? 'opacity-60' : ''}`}>
@@ -328,6 +650,12 @@ function ItemNovedad({
       <div className="mt-1">
         <Campo valor={n.detalle} guardar={(v) => editar({ detalle: v })} placeholder="Agrega un detalle…" etiqueta="Detalle" multilinea className="text-[0.9375rem] text-gris" />
       </div>
+      {n.texto && (
+        <details className="mt-1 px-0">
+          <summary className="cursor-pointer select-none text-sm text-azul">Leer la nota completa</summary>
+          <div className="mt-2 whitespace-pre-line border-l-2 border-linea pl-3 text-[0.9375rem] leading-relaxed text-gris">{n.texto}</div>
+        </details>
+      )}
 
       <dl className="mt-1">
         <Prop etiqueta="Fuente">
@@ -342,7 +670,35 @@ function ItemNovedad({
             )}
           </div>
         </Prop>
+        {n.adjuntos.length > 0 && (
+          <Prop etiqueta="Archivos">
+            <div className="flex flex-wrap gap-x-3 px-1.5 py-1 text-sm">
+              {n.adjuntos.map((x) => (
+                <a key={x.archivo} href={urlAdjunto(x.archivo)} target="_blank" rel="noreferrer" className="max-w-[14rem] truncate text-azul hover:underline">
+                  {x.nombre} ↗
+                </a>
+              ))}
+            </div>
+          </Prop>
+        )}
       </dl>
+
+      {acciones.length > 0 && (
+        <ul className="mt-2 flex min-w-0 flex-wrap gap-2" aria-label="Acciones de esta novedad">
+          {acciones.map((a) => (
+            <li key={a.id} className="min-w-0 max-w-full">
+              <button
+                type="button"
+                onClick={() => abrirAccion(a.id)}
+                className={`inline-flex max-w-full items-center gap-1.5 rounded-[3px] border border-linea px-2 py-1 text-left text-sm hover:border-tinta ${a.hecha ? 'text-gris line-through' : ''}`}
+              >
+                <span className={`pildora px-1.5 ${COLOR_TIPO[a.tipo]}`}>{a.tipo}</span>
+                <span className="min-w-0 truncate">{a.texto || 'Sin descripción'}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
 
       <div className="mt-3 flex flex-wrap items-center gap-2 md:opacity-0 md:transition-opacity md:focus-within:opacity-100 md:group-hover:opacity-100">
         <button type="button" className="btn-secundario" onClick={crearAccion}>
@@ -357,11 +713,6 @@ function ItemNovedad({
           {n.estado === 'descartada' ? 'Recuperar' : 'Descartar'}
         </button>
         <BotonConfirmar texto="Borrar" confirmar="¿Borrar?" onConfirmar={borrar} className="btn-borrar" />
-        {nAcciones > 0 && (
-          <a href="#acciones" className="ml-auto text-sm text-gris hover:text-azul">
-            {nAcciones === 1 ? '1 acción' : `${nAcciones} acciones`}
-          </a>
-        )}
       </div>
     </li>
   );
@@ -376,122 +727,46 @@ function Prop({ etiqueta, children }: { etiqueta: string; children: React.ReactN
   );
 }
 
-// ------------------------------------------------------------------ acción
-
-function FilaAccion({
-  a,
-  hoy,
-  novedad,
-  autoFoco,
-  editar,
-  borrar,
-  irANovedad,
-}: {
-  a: Accion;
-  hoy: string;
-  novedad?: Novedad;
-  autoFoco?: () => void;
-  editar: (c: CamposAccion) => void;
-  borrar: () => void;
-  irANovedad: (n: Novedad) => void;
-}) {
-  const vencida = !a.hecha && !!a.vence && a.vence < hoy;
-  const esHoy = !a.hecha && a.vence === hoy;
-  return (
-    <li
-      className="group grid grid-cols-[1.5rem_1fr] items-start gap-x-3 gap-y-0.5 border-b border-linea py-2 md:grid-cols-[1.5rem_6.5rem_1fr_12rem_10rem_4.5rem] md:items-center md:py-1.5"
-      data-accion={a.id}
-    >
-      <input
-        type="checkbox"
-        checked={a.hecha}
-        onChange={(e) => editar({ hecha: e.target.checked })}
-        className="mt-2 h-4 w-4 cursor-pointer accent-azul md:mt-0"
-        aria-label={a.hecha ? `Desmarcar: ${a.texto}` : `Marcar hecha: ${a.texto}`}
-      />
-      <div className="min-w-0 md:order-2">
-        <Campo
-          valor={a.texto}
-          guardar={(v) => editar({ texto: v })}
-          placeholder="Qué hay que hacer"
-          etiqueta="Qué hacer"
-          className={`leading-snug ${a.hecha ? 'text-gris line-through' : ''}`}
-          envolver
-          autoFoco={autoFoco}
-        />
-        {novedad && (
-          <button
-            type="button"
-            onClick={() => irANovedad(novedad)}
-            className="block max-w-full truncate px-1.5 text-left text-xs text-gris hover:text-azul"
-          >
-            ↳ {novedad.titulo || novedad.empresa || 'Novedad sin título'}
-          </button>
-        )}
-      </div>
-      {/* En el teléfono: una línea con tipo, con quién y fecha. En pantalla grande, columnas. */}
-      <div className="col-start-2 flex flex-wrap items-center gap-x-2 gap-y-0.5 md:contents">
-        <div className="md:order-1">
-          <Pildora
-            etiqueta="Tipo"
-            valor={a.tipo}
-            opciones={TIPOS_ACCION.map((t) => [t, t] as [TipoAccion, string])}
-            color={COLOR_TIPO[a.tipo]}
-            cambiar={(v) => editar({ tipo: v })}
-          />
-        </div>
-        <div className="min-w-[7rem] flex-1 md:order-3 md:min-w-0">
-          <Campo valor={a.quien} guardar={(v) => editar({ quien: v })} placeholder="Con quién" etiqueta="Con quién" className="text-[0.9375rem]" />
-        </div>
-        <div className="flex items-center gap-1 md:order-4">
-          <input
-            type="date"
-            value={a.vence}
-            onChange={(e) => editar({ vence: e.target.value })}
-            aria-label="Para cuándo"
-            className={`campo-linea w-[9.5rem] text-sm ${vencida ? 'text-[#B42318]' : esHoy ? 'font-medium text-[#9A3412]' : 'text-gris'}`}
-          />
-          {vencida && <span className="text-xs text-[#B42318] md:hidden">Vencida</span>}
-          {esHoy && <span className="text-xs text-[#9A3412] md:hidden">Hoy</span>}
-        </div>
-        <div className="md:order-5 md:justify-self-end md:opacity-0 md:transition-opacity md:focus-within:opacity-100 md:group-hover:opacity-100">
-          <BotonConfirmar texto="Borrar" confirmar="¿Borrar?" onConfirmar={borrar} className="btn-borrar" />
-        </div>
-      </div>
-    </li>
-  );
-}
-
-/** Caja para pegar una noticia (enlace, texto o ambos). Se convierte en una novedad nueva. */
-function PegarNoticia({ pegar }: { pegar: (texto: string) => Promise<{ error?: string; id?: string }> }) {
+/**
+ * Caja para agregar una noticia: pegar el enlace o el texto, o subir el PDF o las fotos (varias
+ * capturas de la misma nota se juntan en una). Arriba de novedades crea una novedad nueva; en la
+ * ficha de una acción, además la deja vinculada.
+ */
+function AgregarNoticia({ accion, agregar }: { accion?: string; agregar: Agregar }) {
   const [texto, setTexto] = useState('');
+  const [archivos, setArchivos] = useState<File[]>([]);
   const [leyendo, setLeyendo] = useState(false);
   const [listo, setListo] = useState<string | null>(null);
+  const id = accion ? `pegar-${accion}` : 'pegar-noticia';
+  const hayFotos = archivos.some((f) => f.type !== 'application/pdf');
+
   async function enviar() {
-    const t = texto.trim();
-    if (!t || leyendo) return;
+    if ((!texto.trim() && !archivos.length) || leyendo) return;
     setLeyendo(true);
     setListo(null);
-    const r = await pegar(t);
+    const r = await agregar(texto.trim(), archivos);
     setLeyendo(false);
     if (!r.error) {
       setTexto('');
-      setListo('Quedó arriba como novedad nueva. Revisa empresa, ticket y fit.');
+      setArchivos([]);
+      setListo(r.aviso ?? (accion ? 'Quedó en esta acción y en novedades.' : 'Quedó arriba como novedad nueva. Revisa empresa, ticket y fit.'));
     }
   }
+
   return (
     <form
       className="mt-4 border border-dashed border-linea bg-niebla/40 p-3"
+      data-agregar-noticia={accion ?? 'novedades'}
       onSubmit={(e) => {
         e.preventDefault();
         enviar();
       }}
     >
-      <label htmlFor="pegar-noticia" className="text-sm font-medium">
-        Pegar noticia
+      <label htmlFor={id} className="text-sm font-medium">
+        {accion ? 'Agregar noticia o reportaje' : 'Agregar noticia'}
       </label>
       <textarea
-        id="pegar-noticia"
+        id={id}
         rows={2}
         value={texto}
         onChange={(e) => {
@@ -505,56 +780,50 @@ function PegarNoticia({ pegar }: { pegar: (texto: string) => Promise<{ error?: s
           }
         }}
         maxLength={20000}
-        placeholder="Pega el enlace de la noticia, el texto o ambos"
+        placeholder="Pega el enlace o el texto de la noticia, o sube el PDF o las fotos"
         className="campo mt-1 resize-y text-[0.9375rem]"
       />
+      {archivos.length > 0 && (
+        <ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Archivos elegidos">
+          {archivos.map((f, i) => (
+            <li key={`${f.name}-${i}`} className="inline-flex max-w-full items-center gap-1 rounded-[3px] border border-linea bg-white py-0.5 pl-2 pr-1 text-sm">
+              <span className="truncate">{f.name}</span>
+              <span className="shrink-0 text-xs text-gris">{Math.max(1, Math.round(f.size / 1024))} KB</span>
+              <button type="button" className="btn-borrar !px-1.5 !py-0" aria-label={`Quitar ${f.name}`} onClick={() => setArchivos(archivos.filter((_, j) => j !== i))}>
+                ×
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
       <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-xs text-gris" role="status">
-          {leyendo ? 'Leyendo la noticia…' : listo ?? 'Toma el título, la fecha y las cifras. Lo demás lo completas tú.'}
-        </p>
-        <button type="submit" className="boton !px-4 !py-2 !text-sm" disabled={leyendo || !texto.trim()}>
-          {leyendo ? 'Leyendo…' : 'Agregar al radar'}
+        <label className="btn-secundario cursor-pointer focus-within:ring-2 focus-within:ring-azul/40">
+          Subir PDF o foto
+          <input
+            type="file"
+            accept="application/pdf,image/*"
+            multiple
+            className="sr-only"
+            aria-label={accion ? 'Subir PDF o foto a esta acción' : 'Subir PDF o foto'}
+            onChange={(e) => {
+              const nuevos = Array.from(e.target.files ?? []);
+              e.target.value = '';
+              setArchivos((prev) => [...prev, ...nuevos].slice(0, 8));
+              setListo(null);
+            }}
+          />
+        </label>
+        <button type="submit" className="boton !px-4 !py-2 !text-sm" disabled={leyendo || (!texto.trim() && !archivos.length)}>
+          {leyendo ? 'Leyendo…' : accion ? 'Agregar a la acción' : 'Agregar al radar'}
         </button>
       </div>
-    </form>
-  );
-}
-
-function NuevaAccion({ crear }: { crear: (tipo: TipoAccion, texto: string) => Promise<unknown> }) {
-  const [tipo, setTipo] = useState<TipoAccion>('Contactar');
-  const [texto, setTexto] = useState('');
-  return (
-    <form
-      className="flex items-center gap-3 border-b border-linea py-2.5"
-      onSubmit={async (e) => {
-        e.preventDefault();
-        const t = texto.trim();
-        if (!t) return;
-        setTexto('');
-        await crear(tipo, t);
-      }}
-    >
-      <span className="w-6 text-center text-gris" aria-hidden>
-        +
-      </span>
-      <Pildora
-        etiqueta="Tipo de la nueva acción"
-        valor={tipo}
-        opciones={TIPOS_ACCION.map((t) => [t, t] as [TipoAccion, string])}
-        color={COLOR_TIPO[tipo]}
-        cambiar={setTipo}
-      />
-      <input
-        value={texto}
-        onChange={(e) => setTexto(e.target.value)}
-        maxLength={300}
-        placeholder="Nueva acción: escribe y presiona Enter"
-        aria-label="Nueva acción"
-        className="campo-linea min-w-0 flex-1"
-      />
-      <button type="submit" className="btn-secundario" disabled={!texto.trim()}>
-        Agregar
-      </button>
+      <p className="mt-2 text-xs text-gris" role="status">
+        {leyendo
+          ? hayFotos
+            ? 'Leyendo las fotos… unos segundos por foto.'
+            : 'Leyendo la noticia…'
+          : listo ?? 'Del DF: guarda la nota como PDF o sube las capturas (varias se juntan en una). Toma título, fecha y cifras; lo demás lo completas tú.'}
+      </p>
     </form>
   );
 }

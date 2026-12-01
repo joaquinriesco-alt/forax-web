@@ -11,33 +11,209 @@ const ESPERA_MS = 8000;
 
 type Meta = { titulo?: string; descripcion?: string; fecha?: string; sitio?: string };
 
-export async function leerNoticia(entrada: string, hoy: string): Promise<CamposNovedad> {
-  const texto = entrada.replace(/\r\n/g, '\n').trim().slice(0, 20000);
-  const m = texto.match(URL_RE);
-  const url = m ? m[0].replace(/[.,;:!?]+$/, '') : '';
-  const resto = (m ? texto.replace(m[0], ' ') : texto)
-    .replace(/[ \t]+/g, ' ')
-    .replace(/ *\n */g, '\n')
-    .replace(/\n{3,}/g, '\n\n')
-    .trim();
+export type OpcionesNoticia = {
+  /** El texto viene de un PDF o una foto: se limpia más y solo se sigue un enlace si es de un medio. */
+  archivo?: boolean;
+};
+
+export async function leerNoticia(entrada: string, hoy: string, op: OpcionesNoticia = {}): Promise<CamposNovedad> {
+  const bruto = entrada.replace(/\r\n/g, '\n').replace(/\u00a0/g, ' ').trim().slice(0, 60000);
+  const url = op.archivo ? enlaceDeMedio(bruto) : primerEnlace(bruto);
+  const sinEnlace = url && !op.archivo ? bruto.replace(url, ' ') : bruto;
+  const parrafos = parrafosDe(sinEnlace);
 
   const meta = url ? await metadatos(url).catch(() => ({}) as Meta) : ({} as Meta);
-  const titulo = meta.titulo || primeraFrase(resto) || tituloDeEnlace(url) || 'Noticia sin título';
-  const partes = [meta.descripcion, resto].filter((p): p is string => !!p && p !== titulo);
-  const detalle = partes.filter((p, i) => !partes.some((q, j) => j !== i && q.length > p.length && q.includes(p))).join('\n\n');
-  const todo = `${titulo}\n${detalle}`;
+  let titulo = meta.titulo || '';
+  let cuerpo = parrafos;
+  if (!titulo) {
+    // En un archivo el titular puede venir después del nombre de la sección; en un texto pegado,
+    // solo cuenta si es el primer párrafo y hay más texto después.
+    const i = op.archivo ? parrafos.slice(0, 6).findIndex(esTitular) : parrafos.length > 1 && esTitular(parrafos[0]) && parrafos[0].length <= 140 ? 0 : -1;
+    if (i >= 0) {
+      titulo = parrafos[i].replace(/[.:]$/, '');
+      cuerpo = [...parrafos.slice(0, i).filter((p) => p.length >= 80), ...parrafos.slice(i + 1)];
+    } else {
+      titulo = primeraFrase(sinEnlace) || tituloDeEnlace(url) || 'Noticia sin título';
+    }
+  }
+  cuerpo = cuerpo.filter((p) => p !== titulo);
+  const cuerpoTexto = cuerpo.join('\n\n');
+
+  let detalle: string;
+  let texto = '';
+  if (cuerpoTexto.length <= 1500) {
+    const partes = [meta.descripcion, cuerpoTexto].filter((p): p is string => !!p && p !== titulo);
+    detalle = partes.filter((p, i) => !partes.some((q, j) => j !== i && q.length > p.length && q.includes(p))).join('\n\n');
+  } else {
+    texto = cuerpoTexto;
+    detalle = meta.descripcion || resumen(cuerpo);
+  }
+  const todo = `${titulo}\n${detalle}\n${texto.slice(0, 8000)}`;
 
   return {
     radar: clasificar(todo),
-    titulo,
+    titulo: titulo.slice(0, 160),
     empresa: empresaProbable(titulo, todo),
     detalle,
+    texto,
     monto: montoProbable(todo),
-    fecha: meta.fecha || hoy,
+    fecha: meta.fecha || fechaEnTexto(parrafos.slice(0, 8).join('\n'), hoy) || hoy,
     fuente: url,
     fit: 'medio',
     estado: 'nueva',
   };
+}
+
+/**
+ * Junta el texto de varias fotos o PDF de la misma nota, en orden. Si una captura repite el
+ * final de la anterior (pasa al hacer scroll), no duplica ese pedazo.
+ */
+export function unirPaginas(textos: string[]): string {
+  const salida: string[] = [];
+  for (const t of textos) {
+    for (const p of parrafosDe(t)) {
+      const ult = salida[salida.length - 1];
+      if (!ult) {
+        salida.push(p);
+        continue;
+      }
+      const recientes = salida.slice(-6);
+      if (recientes.some((q) => q.includes(p)) || colaRepetida(p, recientes)) continue;
+      const pegado = solapar(ult, p) ?? (p.startsWith(ult) ? p : null);
+      if (pegado) salida[salida.length - 1] = pegado;
+      else if (!/[.!?:”"»)…]$/.test(ult) && /^\p{Ll}/u.test(p)) salida[salida.length - 1] = `${ult} ${p}`;
+      else salida.push(p);
+    }
+  }
+  return salida.join('\n\n');
+}
+
+/**
+ * La captura siguiente suele partir con una línea cortada por la mitad (sale ilegible) y después
+ * repite texto que ya estaba. Si desde la segunda palabra en adelante el párrafo ya está, se omite.
+ */
+function colaRepetida(p: string, recientes: string[]): boolean {
+  const palabras = p.split(' ');
+  for (let i = 1; i <= Math.ceil(palabras.length / 2); i++) {
+    if (palabras.length - i < 6) break;
+    const cola = palabras.slice(i).join(' ');
+    if (recientes.some((q) => q.includes(cola))) return true;
+  }
+  return false;
+}
+
+/** Si el final de `a` es el comienzo de `b` (4 palabras o más), los une sin repetir. */
+function solapar(a: string, b: string): string | null {
+  const pa = a.split(' ');
+  const pb = b.split(' ');
+  for (let k = Math.min(pa.length, pb.length, 80); k >= 4; k--) {
+    if (pa.slice(-k).join(' ') === pb.slice(0, k).join(' ')) return [...pa, ...pb.slice(k)].join(' ');
+  }
+  return null;
+}
+
+// ------------------------------------------------------------------ párrafos
+
+const RUIDO =
+  /\b(suscr[ií]bete|suscribirse|inicia(r)? sesi[oó]n|compartir|escuchar (esta )?(nota|noticia)|ver m[aá]s|lee tambi[eé]n|te puede interesar|publicidad|newsletter|descarga la app|aceptar cookies|ir al contenido)\b/i;
+
+function ruido(l: string): boolean {
+  const t = l.trim();
+  if (t.length < 3) return true;
+  if (/^[\d\s%:.,·•|\-–—]+$/.test(t)) return true; // hora, batería, números sueltos
+  if (/^(https?:\/\/|www\.)\S+$/i.test(t)) return true;
+  return t.length < 60 && RUIDO.test(t);
+}
+
+/** Párrafos limpios: une las líneas cortadas de un mismo párrafo y saca el ruido de la pantalla. */
+export function parrafosDe(texto: string): string[] {
+  const salida: string[] = [];
+  for (const bloque of texto.split(/\n\s*\n/)) {
+    const lineas = bloque.split('\n').map((l) => l.replace(/[ \t]+/g, ' ').trim()).filter((l) => l && !ruido(l));
+    let actual: string[] = [];
+    for (const l of lineas) {
+      const prev = actual[actual.length - 1];
+      if (prev && /[.!?:;”"»)…]$/.test(prev) && !/^\p{Ll}/u.test(l)) {
+        salida.push(unir(actual));
+        actual = [];
+      }
+      actual.push(l);
+    }
+    if (actual.length) salida.push(unir(actual));
+  }
+  return salida.filter(Boolean);
+}
+
+function esTitular(p: string): boolean {
+  const palabras = p.split(/\s+/).length;
+  return (
+    palabras >= 4 &&
+    palabras <= 30 &&
+    p.length >= 20 &&
+    p.length <= 180 &&
+    !/^por\s/i.test(p) &&
+    !p.includes('@') &&
+    !/^(lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bado|domingo)?\s*,?\s*\d{1,2}\s+de\s+\p{L}+/iu.test(p)
+  );
+}
+
+/** Primeros párrafos de la nota, sin la firma, hasta unos 700 caracteres. */
+function resumen(parrafos: string[]): string {
+  let s = '';
+  for (const p of parrafos) {
+    if (/^por\s/i.test(p) && p.length < 160) continue;
+    s = s ? `${s}\n\n${p}` : p;
+    if (s.length >= 450) break;
+  }
+  if (s.length <= 900) return s;
+  const corte = s.slice(0, 900);
+  const fin = Math.max(corte.lastIndexOf('. '), corte.lastIndexOf('.\n'));
+  return fin > 400 ? corte.slice(0, fin + 1) : `${corte.replace(/\s+\S*$/, '')}…`;
+}
+
+const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+
+/** Primera fecha de publicación creíble en el texto (no futura, no de hace más de 3 años). */
+export function fechaEnTexto(t: string, hoy: string): string {
+  const [ah] = hoy.split('-').map(Number);
+  const candidatas: string[] = [];
+  const re1 = /(\d{1,2})\s+de\s+(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre)(?:\s+(?:de|del)\s+(\d{4})|\s+(\d{4}))?/gi;
+  for (const m of t.matchAll(re1)) {
+    const mes = m[2].toLowerCase() === 'setiembre' ? 9 : MESES.indexOf(m[2].toLowerCase()) + 1;
+    let anio = Number(m[3] || m[4] || ah);
+    let f = iso(anio, mes, Number(m[1]));
+    if (!m[3] && !m[4] && f > hoy) f = iso(--anio, mes, Number(m[1]));
+    candidatas.push(f);
+  }
+  for (const m of t.matchAll(/\b(\d{1,2})[/.-](\d{1,2})[/.-](20\d{2})\b/g)) candidatas.push(iso(Number(m[3]), Number(m[2]), Number(m[1])));
+  const limite = iso(ah - 3, 1, 1);
+  return candidatas.find((f) => f && f <= hoy && f >= limite) ?? '';
+}
+
+function iso(a: number, m: number, d: number): string {
+  if (!(m >= 1 && m <= 12 && d >= 1 && d <= 31)) return '';
+  const f = new Date(Date.UTC(a, m - 1, d));
+  return f.getUTCMonth() === m - 1 ? f.toISOString().slice(0, 10) : '';
+}
+
+const MEDIOS = /(^|\.)(df\.cl|emol\.com|latercera\.com|elmercurio\.com|lasegunda\.com|biobiochile\.cl|elmostrador\.cl|ex-ante\.cl|cooperativa\.cl|t13\.cl|24horas\.cl|cnnchile\.com|eldinamo\.cl|diarioestrategia\.cl|americaeconomia\.com|bloomberglinea\.com|reuters\.com|elpais\.com|theclinic\.cl|interferencia\.cl|pulso\.cl)$/i;
+
+function primerEnlace(t: string): string {
+  const m = t.match(URL_RE);
+  return m ? m[0].replace(/[.,;:!?]+$/, '') : '';
+}
+
+/** En un PDF o una foto solo cuenta un enlace a un medio (el pie de página de la nota). */
+function enlaceDeMedio(t: string): string {
+  for (const m of t.matchAll(new RegExp(URL_RE.source, 'gi'))) {
+    const u = m[0].replace(/[.,;:!?]+$/, '');
+    try {
+      if (MEDIOS.test(new URL(u).hostname)) return u;
+    } catch {
+      /* sigue */
+    }
+  }
+  return '';
 }
 
 // ------------------------------------------------------------------ página
@@ -232,4 +408,15 @@ function empresaProbable(titulo: string, todo: string): string {
     if (p > max) [mejor, max] = [nombre, p];
   }
   return max >= 3 ? mejor.slice(0, 80) : '';
+}
+
+/** Une líneas de un párrafo; "expan-" + "sión" queda "expansión". */
+export function unir(lineas: string[]): string {
+  let s = '';
+  for (const l of lineas) {
+    if (!s) s = l;
+    else if (/\p{Ll}-$/u.test(s) && /^\p{Ll}/u.test(l)) s = s.slice(0, -1) + l;
+    else s += ` ${l}`;
+  }
+  return s.trim();
 }
