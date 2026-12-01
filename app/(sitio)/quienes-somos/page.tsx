@@ -1,21 +1,25 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { obras, obrasDeClientesQueRepiten, totales } from '@/lib/obras';
-import { logosVisibles } from '@/lib/contenido';
+import { logosVisibles, obrasDeClientesQueRepiten, registroReciente, totales as leerTotales } from '@/lib/contenido';
 import { SITIO } from '@/lib/site';
 import { Proceso } from '@/components/Proceso';
 import { CintaLogos } from '@/components/Logos';
 import { BandaRegistro } from '@/components/BandaRegistro';
 import { Conversemos } from '@/components/Conversemos';
 
-export const metadata: Metadata = {
+export function generateMetadata(): Metadata {
+  return {
   title: 'Quiénes somos',
-  description: `FORAX es una constructora chilena de habilitaciones. ${totales.obras} obras entregadas desde ${SITIO.fundacion} para bancos, estudios de abogados, telecomunicaciones y retail.`,
+  description: `FORAX es una constructora chilena de habilitaciones. ${leerTotales().obras} obras entregadas desde ${SITIO.fundacion} para bancos, estudios de abogados, telecomunicaciones y retail.`,
   alternates: { canonical: '/quienes-somos/' },
-};
+  };
+}
 
 export default function QuienesSomos() {
-  const primera = obras[0];
+  const obras = registroReciente();
+  const totales = leerTotales();
+  const repiten = obrasDeClientesQueRepiten();
+  const primera = obras[obras.length - 1];
 
   return (
     <>
@@ -92,7 +96,7 @@ export default function QuienesSomos() {
             <div className="border-t border-tinta pt-4">
               <h3 className="text-xl font-medium tracking-normal">Clientes que vuelven</h3>
               <p className="mt-2 text-gris">
-                {obrasDeClientesQueRepiten} de las {totales.obras} obras son de clientes que nos han contratado más
+                {repiten} de las {totales.obras} obras son de clientes que nos han contratado más
                 de una vez.
               </p>
             </div>

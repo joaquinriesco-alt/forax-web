@@ -1,6 +1,5 @@
-// Registro histórico (fijo, viene de obras_data.md) y utilidades sin estado.
-// Lo editable (obras con fotos, logos, portada) vive en lib/contenido.ts.
-import registroJson from '@/content/obras.json';
+// Tipos y utilidades sin estado. Los datos (registro, fichas, logos, portada) viven en
+// lib/contenido.ts y se editan desde la intranet.
 import type { Foto, Logo } from './tipos';
 export type { Foto, Logo } from './tipos';
 export { fotoSrc, fotoSrcSet, logoSrc, ogSrc } from './rutas';
@@ -41,10 +40,10 @@ export type Destacada = {
 };
 
 
-export const obras = registroJson as Obra[];
-
 /** Registro del más reciente al más antiguo. */
-export const obrasRecientes = [...obras].sort((a, b) => b.anio - a.anio || b.mes - a.mes);
+export function recientes(filas: Obra[]): Obra[] {
+  return [...filas].sort((a, b) => b.anio - a.anio || b.mes - a.mes || b.n - a.n);
+}
 
 export function miles(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
@@ -58,18 +57,19 @@ function mediana(xs: number[]): number {
 
 export function resumen(filas: Obra[]) {
   const clientes = new Set(filas.map((o) => o.cliente));
+  const plazos = filas.filter((o) => o.plazoDias).map((o) => o.plazoDias as number);
   return {
     obras: filas.length,
     m2: filas.reduce((s, o) => s + (o.m2 ?? 0), 0),
     clientes: clientes.size,
     comunas: new Set(filas.map((o) => o.comuna).filter((c) => c !== 'Varias')).size,
-    plazoMediano: mediana(filas.filter((o) => o.plazoDias).map((o) => o.plazoDias as number)),
-    desde: Math.min(...filas.map((o) => o.anio)),
-    hasta: Math.max(...filas.map((o) => o.anio)),
+    plazoMediano: plazos.length ? mediana(plazos) : 0,
+    desde: filas.length ? Math.min(...filas.map((o) => o.anio)) : 0,
+    hasta: filas.length ? Math.max(...filas.map((o) => o.anio)) : 0,
   };
 }
 
-export const totales = resumen(obras);
+export type Totales = ReturnType<typeof resumen>;
 
 export type ClienteResumen = { cliente: string; slug: string; obras: number; desde: number; hasta: number };
 
@@ -88,10 +88,28 @@ export function clientesDe(filas: Obra[]): ClienteResumen[] {
   return [...mapa.values()].sort((a, b) => b.obras - a.obras || b.hasta - a.hasta);
 }
 
-export const clientes = clientesDe(obras);
-
 /** Obras hechas para clientes que contrataron a Forax más de una vez. */
-export const obrasDeClientesQueRepiten = clientes.filter((c) => c.obras > 1).reduce((s, c) => s + c.obras, 0);
+export function obrasQueRepiten(filas: Obra[]): number {
+  return clientesDe(filas)
+    .filter((c) => c.obras > 1)
+    .reduce((s, c) => s + c.obras, 0);
+}
+
+/** Redondea hacia abajo y agrega "+" (150+, 75.000+). Así la cifra nunca promete más de lo que hay. */
+export function aproximado(n: number, paso: number): string {
+  const r = Math.floor(n / paso) * paso;
+  if (r <= 0) return miles(n);
+  return r === n ? miles(n) : `${miles(r)}+`;
+}
+
+/** Rubros del cliente (los del registro original). */
+export const RUBROS = [
+  'Bancos y servicios financieros',
+  'Telecomunicaciones y tecnología',
+  'Servicios profesionales',
+  'Educación',
+  'Retail y consumo',
+] as const;
 
 export const TIPOS = [
   'Sucursales bancarias',

@@ -1,8 +1,8 @@
 import Link from 'next/link';
-import { miles, obras, plazoTexto, resumen, servicios, totales } from '@/lib/obras';
-import { destacadas as leerDestacadas, logosVisibles, portada as leerPortada } from '@/lib/contenido';
+import { fotoSrc, fotoSrcSet, miles, plazoTexto, resumen, servicios } from '@/lib/obras';
+import { destacadas as leerDestacadas, logosVisibles, portadas as leerPortadas, registro, totales as leerTotales } from '@/lib/contenido';
 import { SITIO } from '@/lib/site';
-import { Foto } from '@/components/Foto';
+import { PortadaRotativa, type Diapositiva } from '@/components/PortadaRotativa';
 import { CintaLogos } from '@/components/Logos';
 import { Resumen } from '@/components/Resumen';
 import { TarjetaObra } from '@/components/TarjetaObra';
@@ -12,7 +12,19 @@ import { Conversemos } from '@/components/Conversemos';
 export default function Inicio() {
   const destacadas = leerDestacadas();
   const logos = logosVisibles();
-  const p = leerPortada();
+  const filas = registro();
+  const totales = leerTotales();
+  const fotos: Diapositiva[] = leerPortadas().map(({ obra, foto }) => ({
+    clave: `${obra.slug}/${foto.id}`,
+    src: fotoSrc(obra.slug, foto, 960),
+    srcSet: fotoSrcSet(obra.slug, foto),
+    w: foto.w,
+    h: foto.h,
+    alt: `${obra.titulo}, ${obra.cliente}`,
+    href: `/obras/${obra.slug}/`,
+    titulo: `${obra.titulo}, ${obra.cliente.replace(/\.$/, '')}`,
+    detalle: `${miles(obra.m2)} m²${obra.plazoDias ? ` entregados en ${plazoTexto(obra.plazoDias)}` : ''}, ${obra.anio}.`,
+  }));
 
   return (
     <>
@@ -32,25 +44,10 @@ export default function Inicio() {
             </Link>
           </div>
         </div>
-        {p && (
-          <figure className="md:col-span-5">
-            <div className="aspect-[4/5] overflow-hidden bg-niebla">
-              <Foto
-                slug={p.obra.slug}
-                foto={p.foto}
-                alt={`${p.obra.titulo}, ${p.obra.cliente}`}
-                sizes="(min-width: 1200px) 480px, (min-width: 768px) 40vw, 100vw"
-                prioridad
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <figcaption className="mt-3 text-sm text-gris">
-              <Link href={`/obras/${p.obra.slug}/`} className="enlace">
-                {p.obra.titulo}, {p.obra.cliente.replace(/\.$/, '')}
-              </Link>
-              . {miles(p.obra.m2)} m²{p.obra.plazoDias ? ` entregados en ${plazoTexto(p.obra.plazoDias)}` : ''}, {p.obra.anio}.
-            </figcaption>
-          </figure>
+        {fotos.length > 0 && (
+          <div className="md:col-span-5">
+            <PortadaRotativa fotos={fotos} sizes="(min-width: 1200px) 480px, (min-width: 768px) 40vw, 100vw" />
+          </div>
         )}
       </section>
 
@@ -86,7 +83,7 @@ export default function Inicio() {
           <h2 className="t-titulo">Qué habilitamos</h2>
           <div className="mt-10 grid gap-x-8 gap-y-10 md:grid-cols-3">
             {servicios.map((s) => {
-              const r = resumen(obras.filter((o) => o.tipo === s.tipo));
+              const r = resumen(filas.filter((o) => o.tipo === s.tipo));
               return (
                 <article key={s.slug} className="border-t border-tinta pt-5">
                   <h3 className="text-2xl font-medium tracking-normal">

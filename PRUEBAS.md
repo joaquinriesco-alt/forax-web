@@ -1,70 +1,103 @@
-# Pruebas de la intranet (26-nov-2026)
+# Pruebas de la web y la intranet, v5 (30-nov-2026)
 
 ## Cómo se probó
 
-1. Copia limpia del proyecto, `npm ci` y `npx next build` sin errores.
-2. Servidor con carpeta de datos vacía (`DATA_DIR`) y clave de prueba (`ADMIN_PASSWORD`).
-   Al arrancar, la carpeta se llenó con las 11 obras y 18 logos iniciales.
-3. `scripts/prueba_intranet.py` maneja un Chrome real contra ese servidor: entra con
-   clave mala y buena, crea una obra del registro, sube 4 archivos (2 fotos válidas,
-   una de 300 px y un archivo que no es imagen), cambia portadas, edita textos, sube,
-   oculta y borra un logo, prueba la seguridad y revisa en cada paso la web pública y
-   los archivos guardados.
+1. `npx next build` sin errores ni advertencias.
+2. Carpeta de datos con un `contenido.json` de la **v4** (versión 1, sin registro y con una
+   sola portada), para probar la migración que va a pasar en Railway con tus datos reales.
+3. Servidor con esa carpeta (`DATA_DIR`) y una clave de prueba (`ADMIN_PASSWORD`).
+4. `scripts/prueba_intranet.py` maneja un Chrome real contra ese servidor: migración, entrar
+   con clave mala y buena, agregar una obra al registro, validar datos malos, revisar que la
+   web, las cifras y el PDF cambian, editar los m², crearle ficha, subir 4 archivos (2 fotos
+   válidas, una de 300 px y uno que no es imagen), "Primera" y "Al inicio", textos y tipo,
+   sumar y sacar otra etapa del mismo cliente, elegir de 2 a 10 fotos de portada y su orden,
+   ver que el inicio rota cada 6 segundos, que pausa y que no se mueve con movimiento
+   reducido, ordenar fichas, subir y borrar un logo, Marketing, rutas viejas, seguridad, y al
+   final borrar la ficha y la obra para volver al registro original.
 
-Las imágenes de prueba están en `scripts/prueba/`. `foto-b-exif6.jpg` viene acostada
-con la marca EXIF de un teléfono vertical, para probar que se endereza.
+Las imágenes de prueba están en `scripts/prueba/`.
 
 ## Resultado
 
 ```
+OK    contenido en versión 2 con el registro de 159 obras (2, 159)
+OK    la portada parte con varias fotos (4)
 OK    sin sesión redirige a entrar
 OK    clave mala muestra error
-OK    clave buena entra al panel
+OK    clave buena entra al registro
 OK    cookie httpOnly y SameSite=Strict
-OK    panel lista 11 obras (11)
-OK    panel lista 18 logos (18)
-OK    búsqueda deja 1 obra (1)
-OK    crea página y abre el editor (entel-pcs-habilitacion-tienda-express-mall-plaza-tobalaba)
+OK    menú principal con Web marcado
+OK    menú principal con Marketing
+OK    submenú de Web (['Registro de obras', 'Fichas con fotos', 'Portada', 'Logos'])
+OK    la tabla del registro muestra 159 obras (159)
+OK    el buscador filtra (1)
+OK    al elegir un cliente existente se completa su rubro
+OK    la obra nueva queda en el registro (N° 160)
+OK    avisa que se agregó y ofrece crear la ficha
+OK    rechaza un año imposible (400: Revisa el año: debe ser un número entre 1980 y 2027.)
+OK    rechaza un rubro que no existe
+OK    el registro público llega a 2026 (Registro de obras, 1985–2026)
+OK    la obra nueva sale en el registro público
+OK    el registro público cuenta 160
+OK    las cifras grandes del inicio se actualizan (['160', '75.000+', '30+'])
+OK    la frase de clientes que repiten se actualiza (145 de las 160 obras son de clientes que nos han contratado más de una vez.)
+OK    el PDF responde (200)
+OK    el PDF incluye la obra nueva (6 páginas)
+OK    el PDF trae título y resumen al día
+OK    editar los m² cambia el registro y el PDF
+OK    crea la ficha y abre el editor (banco-itau-remodelacion-sucursal-prueba-apoquindo)
 OK    avisa las 2 que no sirven, con su nombre
 OK    quedan 2 fotos (2)
 OK    la foto con EXIF girado queda vertical (1617x1999)
-OK    genera varios tamaños webp (6 archivos)
+OK    genera varios tamaños webp
 OK    genera la imagen 4:5 para redes
-OK    genera la imagen para compartir de la portada
-OK    Portada deja esa foto primera
-OK    Usar en el inicio cambia la portada del sitio
-OK    guarda título y alcance
-OK    el inicio muestra la nueva portada
-OK    el pie de foto del inicio usa el título nuevo
-OK    la página pública de la obra existe
-OK    la página pública muestra las 2 fotos
+OK    "Primera" deja esa foto como portada de la ficha
+OK    "Al inicio" suma la foto al final de la portada
+OK    la foto queda marcada como del inicio
+OK    guarda título, tipo y alcance
+OK    ofrece otras obras de Banco Itaú sin ficha (25)
+OK    la ficha suma la segunda obra ([160, 138])
+OK    y la puede sacar ([160])
+OK    la ficha tiene página pública
+OK    la página pública muestra sus fotos
 OK    la imagen para compartir responde (200)
-OK    aparece en la lista de obras
-OK    el registro enlaza la nueva página
+OK    el registro público enlaza la ficha
+OK    cambiar el tipo la lleva al servicio de oficinas
+OK    no deja sacar del registro una obra con ficha
+OK    la intranet muestra las fotos de la portada en orden (5)
+OK    mover cambia el orden de rotación
+OK    se pueden elegir hasta 10
+OK    con 10 elegidas no deja sumar más
+OK    la API rechaza 11 fotos (400)
+OK    sacar las quita (4)
+OK    el inicio tiene una marca por foto (4)
+OK    después de 6 segundos pasa a la segunda foto (Ver foto 2 de 4)
+OK    el botón de pausa la detiene
+OK    tocar una marca muestra esa foto
+OK    con movimiento reducido no rota sola
+OK    solo carga las fotos que va mostrando (4)
+OK    la lista de fichas tiene 12 (12)
+OK    subir una ficha cambia su orden
 OK    logo nuevo queda primero y asociado al cliente
-OK    logo convertido a gris sin fondo ((312, 66), 10236/10413 gris)
-OK    el logo nuevo sale primero en la cinta del inicio
-OK    el logo aparece en la página de la obra de ese cliente
-OK    ocultar lo saca de la web
-OK    borrar logo (dos pasos) lo elimina y borra el archivo
+OK    logo convertido a gris sin fondo
+OK    el logo nuevo sale primero en la cinta
+OK    borrar logo (dos pasos) lo elimina
+OK    Marketing abre la planilla del radar
+OK    el menú marca Marketing
+OK    los links viejos de la intranet redirigen
 OK    pedido desde otro sitio rechazado (403)
-OK    no se puede leer la carpeta de datos por /media (404, 404)
-OK    después de 8 intentos fallidos bloquea, incluso con la clave buena (429)
-OK    borrar foto la saca
-OK    borrar página la saca y la portada vuelve a la de defecto
-OK    el inicio vuelve a la primera obra
+OK    no se puede leer la carpeta de datos por /media
+OK    sin sesión la API no deja tocar el registro (401)
+OK    sin sesión las páginas de la intranet redirigen (307)
+OK    después de 8 intentos fallidos bloquea (429)
+OK    borrar la ficha la saca también de la portada
+OK    sacar la obra deja el registro en 159
+OK    el PDF vuelve al registro original
 OK    la página borrada da 404 (404)
-OK    guarda historial de versiones (11)
+OK    guarda historial de versiones
+OK    las páginas públicas responden 200
 OK    después de salir la API pide sesión (401)
 OK    sin errores de JavaScript ([])
 
-40/40 pruebas OK
+78/78 pruebas OK
 ```
-
-## Lo que no se pudo probar acá
-
-- La imagen Docker: este equipo no tiene el servicio de Docker corriendo. El
-  `Dockerfile` es estándar (node:20-slim) y `package-lock.json` incluye la librería de
-  imágenes para Linux x64 (`@img/sharp-linux-x64`).
-- Subir fotos HEIC de iPhone. Safari en iPhone las convierte a JPG al subirlas; si
-  alguna llega en HEIC, la intranet avisa que no la pudo leer.

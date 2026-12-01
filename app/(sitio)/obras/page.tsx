@@ -1,18 +1,22 @@
 import type { Metadata } from 'next';
-import { miles, totales } from '@/lib/obras';
-import { destacadas as leerDestacadas } from '@/lib/contenido';
+import { miles } from '@/lib/obras';
+import { destacadas as leerDestacadas, totales as leerTotales } from '@/lib/contenido';
 import { TarjetaObra } from '@/components/TarjetaObra';
 import { BandaRegistro } from '@/components/BandaRegistro';
 import { Conversemos } from '@/components/Conversemos';
 
-export const metadata: Metadata = {
+export function generateMetadata(): Metadata {
+  const totales = leerTotales();
+  return {
   title: 'Obras',
   description: `Obras de habilitación de FORAX: oficinas corporativas, sucursales bancarias y locales comerciales. ${totales.obras} obras entregadas entre ${totales.desde} y ${totales.hasta}.`,
   alternates: { canonical: '/obras/' },
-};
+  };
+}
 
 export default function Obras() {
   const destacadas = leerDestacadas();
+  const totales = leerTotales();
   return (
     <>
       <section className="pagina pb-12 pt-10 md:pb-16 md:pt-16">

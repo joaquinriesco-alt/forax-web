@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { miles, obras, resumen, servicios } from '@/lib/obras';
+import { miles, resumen, servicios } from '@/lib/obras';
+import { registro } from '@/lib/contenido';
 import { Proceso } from '@/components/Proceso';
 import { Conversemos } from '@/components/Conversemos';
 
@@ -24,7 +25,7 @@ export default function Servicios() {
       <section className="pagina pb-16 md:pb-24">
         <div className="border-t border-tinta">
           {servicios.map((s) => {
-            const r = resumen(obras.filter((o) => o.tipo === s.tipo));
+            const r = resumen(registro().filter((o) => o.tipo === s.tipo));
             return (
               <article key={s.slug} className="grid gap-4 border-b border-linea py-8 md:grid-cols-12 md:gap-8 md:py-10">
                 <h2 className="text-2xl md:col-span-4 md:text-3xl">

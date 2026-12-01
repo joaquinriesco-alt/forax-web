@@ -1,24 +1,21 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { clientesDe, enumerar, miles, obrasRecientes, resumen, servicios } from '@/lib/obras';
-import { destacadas, logosVisibles } from '@/lib/contenido';
+import { clientesDe, enumerar, miles, resumen, servicios } from '@/lib/obras';
+import { destacadas, logosVisibles, registroReciente } from '@/lib/contenido';
 import { TarjetaObra } from '@/components/TarjetaObra';
 import { Logos } from '@/components/Logos';
 import { BandaRegistro } from '@/components/BandaRegistro';
 import { Proceso } from '@/components/Proceso';
 import { Conversemos } from '@/components/Conversemos';
 
-export const dynamicParams = false;
-
-export function generateStaticParams() {
-  return servicios.map((s) => ({ slug: s.slug }));
-}
+// Se arma en cada visita: las cifras, fichas y logos cambian desde la intranet.
+export const dynamic = 'force-dynamic';
 
 export function generateMetadata({ params }: { params: { slug: string } }): Metadata {
   const s = servicios.find((x) => x.slug === params.slug);
   if (!s) return {};
-  const r = resumen(obrasRecientes.filter((o) => o.tipo === s.tipo));
+  const r = resumen(registroReciente().filter((o) => o.tipo === s.tipo));
   return {
     title: s.titular,
     description: `${s.titular} en Chile. ${r.obras} obras entregadas por FORAX entre ${r.desde} y ${r.hasta}, ${miles(r.m2)} m².`,
@@ -30,7 +27,7 @@ export default function PaginaServicio({ params }: { params: { slug: string } })
   const s = servicios.find((x) => x.slug === params.slug);
   if (!s) notFound();
 
-  const filas = obrasRecientes.filter((o) => o.tipo === s.tipo);
+  const filas = registroReciente().filter((o) => o.tipo === s.tipo);
   const r = resumen(filas);
   const conFotos = destacadas().filter((d) => d.tipo === s.tipo);
   const cl = clientesDe(filas);

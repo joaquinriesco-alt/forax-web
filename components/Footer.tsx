@@ -1,9 +1,11 @@
 import Link from 'next/link';
 import { NAV, SITIO } from '@/lib/site';
-import { servicios, totales } from '@/lib/obras';
+import { servicios } from '@/lib/obras';
+import { totales as leerTotales } from '@/lib/contenido';
 import { Marca } from './Header';
 
 export function Footer() {
+  const totales = leerTotales();
   return (
     <footer className="no-print border-t border-linea bg-niebla">
       <div className="pagina grid gap-10 py-14 md:grid-cols-12">

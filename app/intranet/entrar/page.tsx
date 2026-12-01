@@ -9,7 +9,7 @@ export default function Entrar() {
   return (
     <div className="mx-auto max-w-sm py-10">
       <h1 className="text-3xl">Entrar a la intranet</h1>
-      <p className="mt-2 mb-8 text-gris">Para cargar fotos de obras y logos de clientes.</p>
+      <p className="mt-2 mb-8 text-gris">Para el registro de obras, las fotos, los logos y el radar.</p>
       <FormEntrar configurada={claveConfigurada()} />
     </div>
   );

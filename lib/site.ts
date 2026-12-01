@@ -13,6 +13,8 @@ export const SITIO = {
   linkedin: 'https://www.linkedin.com/company/forax',
   instagram: 'https://www.instagram.com/foraxcl',
   fundacion: 1985,
+  /** Años que comunica la marca ("40 años"). */
+  trayectoria: 40,
   pdfRegistro: '/descargas/FORAX-registro-de-obras.pdf',
 } as const;
 

@@ -19,7 +19,7 @@ export function FormEntrar({ configurada }: { configurada: boolean }) {
         body: JSON.stringify({ clave }),
       });
       if (r.ok) {
-        window.location.href = '/intranet/';
+        window.location.href = '/intranet/web/registro/';
         return;
       }
       const j = (await r.json().catch(() => ({}))) as { error?: string };

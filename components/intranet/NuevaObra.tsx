@@ -16,8 +16,11 @@ export function NuevaObra({ filas }: { filas: FilaRegistro[] }) {
   const [error, setError] = useState<string | null>(null);
 
   const visibles = useMemo(() => {
-    const t = norm(q.trim());
-    const l = t ? filas.filter((f) => norm(`${f.anio} ${f.cliente} ${f.trabajo} ${f.comuna}`).includes(t)) : filas;
+    const palabras = norm(q).split(/\s+/).filter(Boolean);
+    const l = filas.filter((f) => {
+      const t = norm(`${f.anio} ${f.cliente} ${f.trabajo} ${f.comuna}`);
+      return palabras.every((p) => t.includes(p));
+    });
     return l.slice(0, 60);
   }, [q, filas]);
 
@@ -30,7 +33,7 @@ export function NuevaObra({ filas }: { filas: FilaRegistro[] }) {
       setCreando(null);
       return;
     }
-    router.push(`/intranet/obras/${r.slug}/`);
+    router.push(`/intranet/web/fichas/${r.slug}/`);
   }
 
   return (
@@ -59,7 +62,7 @@ export function NuevaObra({ filas }: { filas: FilaRegistro[] }) {
               </p>
             </div>
             <button type="button" className="btn-secundario shrink-0" disabled={creando !== null} onClick={() => crear(f.n)}>
-              {creando === f.n ? 'Creando…' : 'Crear página'}
+              {creando === f.n ? 'Creando…' : 'Crear ficha'}
             </button>
           </li>
         ))}

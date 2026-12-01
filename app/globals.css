@@ -110,6 +110,24 @@ p {
   .boton:disabled {
     @apply opacity-60;
   }
+  .menu-principal {
+    @apply -mb-px flex gap-8;
+  }
+  .menu-principal a {
+    @apply border-b-2 border-transparent pb-3 pt-1 text-lg text-gris transition-colors hover:text-tinta;
+  }
+  .menu-principal a[aria-current='page'] {
+    @apply border-azul font-medium text-tinta;
+  }
+  .menu-secundario {
+    @apply flex flex-wrap gap-2;
+  }
+  .menu-secundario a {
+    @apply rounded-[2px] border border-linea px-3.5 py-2 text-[0.9375rem] transition-colors hover:border-tinta;
+  }
+  .menu-secundario a[aria-current='page'] {
+    @apply border-tinta bg-tinta text-white;
+  }
 }
 
 /* ------------------------------------------------------------ menú móvil */
@@ -210,6 +228,34 @@ p {
 }
 .cifras dt {
   @apply mt-2 text-gris;
+}
+
+/* Cifras grandes del inicio (bajo los logos) */
+.cifras-grandes {
+  @apply grid gap-y-12 md:grid-cols-3 md:gap-x-8;
+}
+.cifras-grandes > div {
+  @apply flex flex-col-reverse items-center;
+}
+.cifras-grandes dd {
+  font-size: clamp(3.25rem, 7.4vw, 5.75rem);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: -0.035em;
+  font-variant-numeric: tabular-nums;
+}
+.cifras-grandes dt {
+  @apply mt-4 text-sm font-medium uppercase text-gris;
+  letter-spacing: 0.08em;
+}
+
+.pastilla {
+  @apply inline-flex items-center gap-2.5 rounded-full bg-[#EDF2FE] px-5 py-2.5 text-sm font-semibold uppercase text-azul transition-colors hover:bg-[#DFE8FD];
+  letter-spacing: 0.06em;
+}
+.pastilla::before {
+  content: '';
+  @apply h-2 w-2 rounded-full bg-azul/60;
 }
 
 .etiqueta {

@@ -6,8 +6,15 @@ const nextConfig = {
   poweredByHeader: false,
   images: { unoptimized: true },
   experimental: {
-    // sharp se usa tal cual en el servidor, sin empaquetar.
-    serverComponentsExternalPackages: ['sharp'],
+    // sharp y pdfkit se usan tal cual en el servidor, sin empaquetar (leen archivos propios).
+    serverComponentsExternalPackages: ['sharp', 'pdfkit'],
+  },
+  async redirects() {
+    // Rutas de la intranet v4.
+    return [
+      { source: '/intranet/obras/nueva/', destination: '/intranet/web/fichas/nueva/', permanent: false },
+      { source: '/intranet/obras/:slug/', destination: '/intranet/web/fichas/:slug/', permanent: false },
+    ];
   },
   async headers() {
     return [

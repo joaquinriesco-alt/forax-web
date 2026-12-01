@@ -1,6 +1,5 @@
 'use client';
 
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, useState, useTransition } from 'react';
 import { logoSrc } from '@/lib/rutas';
@@ -8,24 +7,7 @@ import type { Logo } from '@/lib/tipos';
 import { accion, subir } from './api';
 import { Aviso, BotonConfirmar } from './ui';
 
-export type ObraPanel = {
-  slug: string;
-  titulo: string;
-  cliente: string;
-  anio: number;
-  nFotos: number;
-  visible: boolean;
-  miniatura: string | null;
-};
-
-type Props = {
-  obras: ObraPanel[];
-  logos: Logo[];
-  portada: { src: string; titulo: string; slug: string } | null;
-  clientes: string[];
-};
-
-export function Panel({ obras, logos, portada, clientes }: Props) {
+export function SeccionLogos({ logos, clientes }: { logos: Logo[]; clientes: string[] }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -40,95 +22,6 @@ export function Panel({ obras, logos, portada, clientes }: Props) {
     setOcupado(false);
   }
 
-  const enWeb = obras.filter((o) => o.visible && o.nFotos > 0).length;
-
-  return (
-    <div className="space-y-16">
-      <Aviso texto={error} />
-
-      <section aria-labelledby="t-portada">
-        <h2 id="t-portada" className="text-2xl">Portada del inicio</h2>
-        {portada ? (
-          <div className="mt-5 flex items-center gap-5">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={portada.src} alt="" className="h-28 w-24 shrink-0 object-cover" />
-            <p className="text-gris">
-              Foto de{' '}
-              <Link href={`/intranet/obras/${portada.slug}/`} className="enlace text-tinta">
-                {portada.titulo}
-              </Link>
-              . Para cambiarla, entra a cualquier obra y toca <strong className="font-medium text-tinta">Usar en el inicio</strong> en la foto que quieras.
-            </p>
-          </div>
-        ) : (
-          <p className="mt-5 text-gris">Todavía no hay fotos. Sube fotos a una obra para elegir la portada.</p>
-        )}
-      </section>
-
-      <section aria-labelledby="t-obras">
-        <div className="flex flex-wrap items-end justify-between gap-4">
-          <div>
-            <h2 id="t-obras" className="text-2xl">Obras con página</h2>
-            <p className="mt-1 text-sm text-gris">
-              {enWeb} se ven en la web. Las 6 primeras salen en el inicio.
-            </p>
-          </div>
-          <Link href="/intranet/obras/nueva/" className="boton">
-            Agregar obra
-          </Link>
-        </div>
-        <ul className="mt-6 border-t border-tinta">
-          {obras.map((o, i) => (
-            <li key={o.slug} className="flex items-center gap-4 border-b border-linea py-3">
-              {o.miniatura ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={o.miniatura} alt="" className="h-16 w-14 shrink-0 object-cover" />
-              ) : (
-                <span className="flex h-16 w-14 shrink-0 items-center justify-center bg-niebla text-xs text-gris">Sin foto</span>
-              )}
-              <div className="min-w-0 flex-1">
-                <Link href={`/intranet/obras/${o.slug}/`} className="font-medium hover:text-azul">
-                  {o.titulo}
-                </Link>
-                <p className="truncate text-sm text-gris">
-                  {o.cliente}, {o.anio}. {o.nFotos === 1 ? '1 foto' : `${o.nFotos} fotos`}
-                  {!o.visible && <span className="ml-2 text-[#B42318]">Oculta</span>}
-                  {o.visible && o.nFotos === 0 && <span className="ml-2 text-[#B42318]">No se ve hasta tener fotos</span>}
-                </p>
-              </div>
-              <div className="flex shrink-0 gap-1">
-                <button type="button" className="btn-icono" aria-label={`Subir ${o.titulo}`} disabled={ocupado || i === 0} onClick={() => hacer({ accion: 'moverObra', slug: o.slug, paso: -1 })}>
-                  ↑
-                </button>
-                <button type="button" className="btn-icono" aria-label={`Bajar ${o.titulo}`} disabled={ocupado || i === obras.length - 1} onClick={() => hacer({ accion: 'moverObra', slug: o.slug, paso: 1 })}>
-                  ↓
-                </button>
-              </div>
-              <Link href={`/intranet/obras/${o.slug}/`} className="btn-secundario hidden sm:inline-flex">
-                Editar
-              </Link>
-            </li>
-          ))}
-        </ul>
-      </section>
-
-      <SeccionLogos logos={logos} clientes={clientes} ocupado={ocupado} hacer={hacer} />
-    </div>
-  );
-}
-
-function SeccionLogos({
-  logos,
-  clientes,
-  ocupado,
-  hacer,
-}: {
-  logos: Logo[];
-  clientes: string[];
-  ocupado: boolean;
-  hacer: (c: Record<string, unknown>) => Promise<void>;
-}) {
-  const router = useRouter();
   const form = useRef<HTMLFormElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [mensaje, setMensaje] = useState<{ texto: string; tipo: 'error' | 'ok' } | null>(null);
@@ -163,10 +56,13 @@ function SeccionLogos({
 
   return (
     <section aria-labelledby="t-logos">
-      <h2 id="t-logos" className="text-2xl">Logos de clientes</h2>
-      <p className="mt-1 text-sm text-gris">
+      <h1 id="t-logos" className="text-3xl md:text-4xl">Logos de clientes</h1>
+      <p className="mt-2 text-gris">
         {visibles} se ven en la cinta del inicio, en este orden. Se convierten solos a gris.
       </p>
+      <div className="mt-4">
+        <Aviso texto={error} />
+      </div>
 
       <form ref={form} onSubmit={subirLogo} className="mt-6 grid gap-4 border border-linea p-5 md:grid-cols-[1fr_1fr_1fr_auto] md:items-end">
         <label className="block">

@@ -1,6 +1,6 @@
 'use client';
 
-export type Respuesta = { ok?: boolean; error?: string; slug?: string };
+export type Respuesta = { ok?: boolean; error?: string; slug?: string; n?: number };
 
 async function leer(r: Response): Promise<Respuesta> {
   const j = (await r.json().catch(() => ({}))) as Respuesta;

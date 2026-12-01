@@ -29,10 +29,11 @@ const SCRIPT = `
     var tipo = '';
     function norm(s) { return s.toLowerCase().normalize('NFD').replace(/[\\u0300-\\u036f]/g, ''); }
     function aplicar() {
-      var q = buscar ? norm(buscar.value.trim()) : '';
+      var palabras = buscar ? norm(buscar.value).split(/\\s+/).filter(Boolean) : [];
       var n = 0;
       filas.forEach(function (tr) {
-        var ok = (!tipo || tr.getAttribute('data-t') === tipo) && (!q || norm(tr.textContent).indexOf(q) > -1);
+        var t = norm(tr.textContent);
+        var ok = (!tipo || tr.getAttribute('data-t') === tipo) && palabras.every(function (p) { return t.indexOf(p) > -1; });
         tr.hidden = !ok;
         if (ok) n++;
       });

@@ -1,9 +1,10 @@
 import Link from 'next/link';
-import { totales } from '@/lib/obras';
+import { totales as leerTotales } from '@/lib/contenido';
 import { SITIO } from '@/lib/site';
 
 /** Franja que lleva al registro completo (el currículum de obras) y a su PDF. */
 export function BandaRegistro() {
+  const totales = leerTotales();
   return (
     <section className="border-t border-linea" aria-label="Registro de obras">
       <div className="pagina flex flex-col gap-5 py-10 md:flex-row md:items-center md:justify-between md:py-12">

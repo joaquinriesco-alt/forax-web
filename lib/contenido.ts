@@ -1,7 +1,8 @@
-// Contenido editable desde la intranet: obras con fotos, logos y portada del inicio.
+// Contenido editable desde la intranet: el registro de obras (el currículum), las fichas
+// con fotos, los logos y las fotos de la portada del inicio.
 //
 // Vive en una carpeta de datos (DATA_DIR) fuera del código:
-//   contenido.json         estado actual
+//   contenido.json         estado actual (version 2)
 //   historial/*.json       copia de cada versión anterior (las últimas 60)
 //   fotos/<obra>/<id>-<ancho>.webp
 //   logos/<archivo>.png
@@ -9,11 +10,13 @@
 //   posts/<obra>-<foto>.jpg imagen 4:5 para LinkedIn e Instagram
 //
 // La primera vez que arranca, copia el contenido inicial que viene con el código
-// (content/destacadas.json, content/logos.json y las imágenes de public/).
+// (content/obras.json, content/destacadas.json, content/logos.json y las imágenes de public/).
+// Un contenido.json de la versión 1 (sin registro, con una sola portada) se migra solo.
 // Solo se usa en el servidor.
 import fs from 'node:fs';
 import path from 'node:path';
-import { obras, type Destacada, type Foto, type Logo } from './obras';
+import { clientesDe, obrasQueRepiten, recientes, resumen, type Destacada, type Foto, type Logo, type Obra } from './obras';
+import registroSemilla from '@/content/obras.json';
 import destacadasSemilla from '@/content/destacadas.json';
 import logosSemilla from '@/content/logos.json';
 
@@ -35,11 +38,17 @@ export type ObraGuardada = {
 
 export type Portada = { slug: string; foto: string };
 
+export const MAX_PORTADAS = 10;
+
 export type Contenido = {
-  version: 1;
+  version: 2;
+  /** El registro de obras: una fila por obra entregada. Manda sobre todo lo demás. */
+  registro: Obra[];
+  /** Fichas: obras del registro (una o varias filas) con fotos y página en la web. */
   obras: ObraGuardada[];
   logos: Logo[];
-  portada: Portada | null;
+  /** Fotos que van rotando en el inicio, en orden. */
+  portadas: Portada[];
 };
 
 // ------------------------------------------------------------------ lectura
@@ -50,19 +59,72 @@ export function leerContenido(): Contenido {
   sembrarSiFalta();
   const mtime = fs.statSync(ARCHIVO).mtimeMs;
   if (cache && cache.mtime === mtime) return cache.datos;
-  const datos = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')) as Contenido;
+  const crudo = JSON.parse(fs.readFileSync(ARCHIVO, 'utf8'));
+  if (crudo.version !== 2) {
+    guardarContenido(migrar(crudo));
+    return leerContenido();
+  }
+  const datos = crudo as Contenido;
   cache = { mtime, datos };
   return datos;
 }
 
-const porN = new Map(obras.map((o) => [o.n, o]));
+/** Versión 1 -> 2: el registro pasa del código al disco y la portada pasa a ser una lista. */
+function migrar(v1: { obras?: ObraGuardada[]; logos?: Logo[]; portada?: Portada | null; registro?: Obra[]; portadas?: Portada[] }): Contenido {
+  const obras = v1.obras ?? [];
+  const portadas = v1.portadas ?? (v1.portada ? [v1.portada] : []);
+  if (portadas.length < 4) {
+    // Para que la rotación funcione desde el primer día: completa con la primera foto de las primeras fichas.
+    for (const o of obras) {
+      if (portadas.length >= 4) break;
+      if (o.visible && o.fotos[0] && !portadas.some((p) => p.slug === o.slug)) portadas.push({ slug: o.slug, foto: o.fotos[0].id });
+    }
+  }
+  return { version: 2, registro: v1.registro ?? (registroSemilla as Obra[]), obras, logos: v1.logos ?? [], portadas };
+}
 
-/** Agrega a una obra guardada los datos que salen del registro: años, m², plazo, etapas. */
-export function completar(o: ObraGuardada): Destacada {
-  const filas = o.registro.map((n) => porN.get(n)).filter((f): f is NonNullable<typeof f> => !!f);
+// ------------------------------------------------------------------ registro
+
+export function registro(): Obra[] {
+  return leerContenido().registro;
+}
+
+/** Registro del más reciente al más antiguo. */
+export function registroReciente(): Obra[] {
+  return recientes(registro());
+}
+
+export function totales() {
+  return resumen(registro());
+}
+
+export function clientes() {
+  return clientesDe(registro());
+}
+
+/** Obras hechas para clientes que contrataron a Forax más de una vez. */
+export function obrasDeClientesQueRepiten(): number {
+  return obrasQueRepiten(registro());
+}
+
+const indices = new WeakMap<Obra[], Map<number, Obra>>();
+function porN(filas: Obra[]): Map<number, Obra> {
+  let m = indices.get(filas);
+  if (!m) {
+    m = new Map(filas.map((o) => [o.n, o]));
+    indices.set(filas, m);
+  }
+  return m;
+}
+
+/** Agrega a una ficha los datos que salen del registro: cliente, años, m², plazo, etapas. */
+export function completar(o: ObraGuardada, filasRegistro: Obra[] = registro()): Destacada {
+  const indice = porN(filasRegistro);
+  const filas = o.registro.map((n) => indice.get(n)).filter((f): f is Obra => !!f);
   const anios = [...new Set(filas.map((f) => f.anio))].sort((a, b) => a - b);
   return {
     ...o,
+    cliente: filas[0]?.cliente ?? o.cliente,
     clienteSlug: filas[0]?.clienteSlug ?? '',
     comuna: filas[0]?.comuna ?? '',
     anio: anios[anios.length - 1] ?? 0,
@@ -75,9 +137,8 @@ export function completar(o: ObraGuardada): Destacada {
 
 /** Obras que se muestran en la web: visibles y con al menos una foto, en el orden de la intranet. */
 export function destacadas(): Destacada[] {
-  return leerContenido()
-    .obras.filter((o) => o.visible && o.fotos.length > 0)
-    .map(completar);
+  const c = leerContenido();
+  return c.obras.filter((o) => o.visible && o.fotos.length > 0).map((o) => completar(o, c.registro));
 }
 
 export function destacada(slug: string): Destacada | undefined {
@@ -93,16 +154,27 @@ export function paginaPorRegistro(): Map<number, string> {
   return new Map(destacadas().flatMap((d) => d.registro.map((n) => [n, d.slug] as [number, string])));
 }
 
-/** Foto grande del inicio. Si la elegida ya no existe, usa la primera foto de la primera obra. */
-export function portada(): { obra: Destacada; foto: Foto } | null {
+export type FotoPortada = { obra: Destacada; foto: Foto };
+
+/**
+ * Fotos que rotan en el inicio, en el orden elegido. Solo cuentan las de fichas que se ven en la web.
+ * Si no queda ninguna, usa la primera foto de la primera ficha.
+ */
+export function portadas(): FotoPortada[] {
   const ds = destacadas();
-  const p = leerContenido().portada;
-  if (p) {
+  const lista: FotoPortada[] = [];
+  for (const p of leerContenido().portadas) {
     const obra = ds.find((d) => d.slug === p.slug);
     const foto = obra?.fotos.find((f) => f.id === p.foto);
-    if (obra && foto) return { obra, foto };
+    if (obra && foto) lista.push({ obra, foto });
   }
-  return ds[0] ? { obra: ds[0], foto: ds[0].fotos[0] } : null;
+  if (!lista.length && ds[0]) lista.push({ obra: ds[0], foto: ds[0].fotos[0] });
+  return lista;
+}
+
+/** La primera foto de la portada: la que se usa al compartir el link del sitio. */
+export function portada(): FotoPortada | null {
+  return portadas()[0] ?? null;
 }
 
 // ------------------------------------------------------------------ escritura
@@ -174,11 +246,14 @@ function sembrarSiFalta() {
     return { ...l, archivo: `${l.slug}.png`, visible: true };
   });
 
-  const primera = obrasIniciales[0];
   guardarContenido({
-    version: 1,
+    version: 2,
+    registro: registroSemilla as Obra[],
     obras: obrasIniciales,
     logos: logosIniciales,
-    portada: primera ? { slug: primera.slug, foto: primera.fotos[0].id } : null,
+    portadas: obrasIniciales
+      .filter((o) => o.fotos[0])
+      .slice(0, 4)
+      .map((o) => ({ slug: o.slug, foto: o.fotos[0].id })),
   });
 }

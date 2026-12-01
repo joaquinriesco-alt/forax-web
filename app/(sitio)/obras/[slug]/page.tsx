@@ -1,8 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { enumerar, fotoSrc, logoSrc, miles, obras, ogSrc, plazoTexto } from '@/lib/obras';
-import { destacada, destacadas, logosVisibles } from '@/lib/contenido';
+import { enumerar, fotoSrc, logoSrc, miles, ogSrc, plazoTexto } from '@/lib/obras';
+import { destacada, destacadas, logosVisibles, registro } from '@/lib/contenido';
 import { SITIO } from '@/lib/site';
 import { Foto } from '@/components/Foto';
 import { TarjetaObra } from '@/components/TarjetaObra';
@@ -33,7 +33,7 @@ export default function PaginaObra({ params }: { params: { slug: string } }) {
   const o = destacada(params.slug);
   if (!o) notFound();
 
-  const delCliente = obras.filter((f) => f.cliente === o.cliente);
+  const delCliente = registro().filter((f) => f.cliente === o.cliente);
   const logo = logosVisibles().find((l) => l.cliente === o.cliente);
   const otras = destacadas().filter((d) => d.slug !== o.slug && d.tipo === o.tipo).slice(0, 3);
   const url = `${SITIO.url}/obras/${o.slug}/`;
@@ -156,7 +156,7 @@ export default function PaginaObra({ params }: { params: { slug: string } }) {
             )}
             <p className="max-w-2xl text-xl md:text-2xl">
               Una de las {delCliente.length} obras que hemos entregado a {o.cliente.replace(/\.$/, '')} entre{' '}
-              {delCliente[0].anio} y {delCliente[delCliente.length - 1].anio}.{' '}
+              {Math.min(...delCliente.map((f) => f.anio))} y {Math.max(...delCliente.map((f) => f.anio))}.{' '}
               <Link href="/registro/" className="enlace">
                 Ver el registro
               </Link>

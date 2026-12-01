@@ -1,6 +1,6 @@
-# FORAX — web con intranet (v4, noviembre 2026)
+# FORAX — web con intranet (v5, diciembre 2026)
 
-Versiones anteriores, sin intranet: `../forax-web-v1.zip`, `../forax-web-v2.zip`, `../forax-web-v3.zip`.
+Versiones anteriores: v1, v2 y v3 sin intranet (`../forax-web-v1.zip` a `v3.zip`); v4 en el historial de git.
 
 Next.js 14 con servidor. La web pública se arma en cada visita con el contenido que se
 edita en `/intranet`, así que lo que cambias se ve al instante.
@@ -9,37 +9,38 @@ edita en `/intranet`, así que lo que cambias se ve al instante.
 
 | Página | Ruta | Contenido |
 | --- | --- | --- |
-| Inicio | `/` | Titular, foto de portada, cinta de logos, resumen, obras, servicios |
+| Inicio | `/` | Titular, portada que rota entre 2 y 10 fotos, cinta de logos, 40 años y cifras, obras, servicios |
 | Obras | `/obras/` | Obras con fotos, en el orden de la intranet |
 | Obra | `/obras/<slug>/` | Fotos, ficha, alcance, logo del cliente, otras obras |
-| Registro | `/registro/` | Las 159 obras con filtro y buscador, y el PDF |
+| Registro | `/registro/` | Todas las obras del registro con filtro y buscador, y el PDF |
 | Servicios | `/servicios/` y 3 páginas | Oficinas, sucursales bancarias, locales comerciales |
 | Quiénes somos | `/quienes-somos/` | Historia, cifras, cinta de logos, proceso |
 | Contacto | `/contacto/` | WhatsApp, correo, reunión |
-| **Intranet** | `/intranet/` | Con clave. Ver abajo |
+| **Int## Intranet
 
-## Intranet
+Entra en `/intranet/` con la clave (variable `ADMIN_PASSWORD`). Tiene dos menús.
 
-Entra en `/intranet/` con la clave (variable `ADMIN_PASSWORD`).
+**Web**
 
-| Qué | Cómo |
+| Sección | Qué se hace |
 | --- | --- |
-| Subir fotos a una obra | Entra a la obra, **Subir fotos**. Puedes elegir varias a la vez, también desde el teléfono |
-| Portada de la obra | **Portada** en la foto: queda primera y es la de su tarjeta |
-| Portada del inicio | **Usar en el inicio** en cualquier foto de cualquier obra |
-| Ordenar fotos | Flechas ← → |
-| Agregar una obra | **Agregar obra**, buscas en el registro y **Crear página**. Se ve en la web apenas tenga una foto |
-| Ordenar obras | Flechas ↑ ↓ en el panel. Las 6 primeras salen en el inicio |
-| Ocultar una obra | Desmarca **Mostrar en la web** |
-| Textos | Título, ubicación y alcance de cada obra. Año, m² y plazo salen del registro |
-| Logos | Nombre, cliente del registro (opcional) e imagen. Se convierten solos a gris y quedan primeros en la cinta. Flechas para ordenar, Ocultar, Borrar |
+| Registro de obras | La base que manda: las obras entregadas con cliente, rubro, tipo, año, m², comuna y plazo. **Agregar obra**, corregir cualquier dato o sacar una obra. De aquí salen las cifras de la web, el registro público y el PDF, al instante |
+| Fichas con fotos | Una ficha es la carpeta de fotos de una obra del registro y su página en la web. Se crea desde la obra (**Crear ficha y subir fotos**) o desde **Crear ficha**. Una ficha puede juntar varias etapas del mismo cliente. Flechas ↑ ↓ para el orden: las 6 primeras salen en el inicio |
+| Ficha | Subir fotos (varias a la vez, también desde el teléfono), **Primera** (portada de la ficha), **Al inicio** (la suma a la portada del inicio), flechas, borrar. Título, tipo de obra, ubicación, alcance y si se muestra |
+| Portada | Elige de 2 a 10 fotos de las fichas y su orden. En el inicio pasan con un fundido cada 6 segundos, con pausa, y no se mueven solas si el sistema pide menos movimiento |
+| Logos | Nombre, cliente del registro (opcional) e imagen. Se convierten solos a gris y quedan primeros en la cinta. Flechas, Ocultar, Borrar |
 
-Borrar pide confirmar con un segundo clic. Cada cambio guarda una copia del estado
-anterior en `historial/` (las últimas 60).
+**Marketing**: el radar comercial (por ahora abre la planilla "Radares comerciales Forax").
+
+Una obra con ficha no se puede sacar del registro: primero se borra la ficha. Borrar pide
+confirmar con un segundo clic. Cada cambio guarda una copia del estado anterior en
+`historial/` (las últimas 60).
 
 Al subir una foto se gira según el teléfono, se borran sus datos EXIF (incluida la
 ubicación) y se guardan: tamaños para la web, la imagen para compartir el link y una
 versión 4:5 lista para LinkedIn e Instagram (`posts/`).
+
+4:5 lista para LinkedIn e Instagram (`posts/`).
 
 ### Seguridad
 
@@ -54,7 +55,7 @@ versión 4:5 lista para LinkedIn e Instagram (`posts/`).
 En la carpeta `DATA_DIR` (en tu Mac, `datos/`; en Railway, un volumen en `/data`):
 
 ```
-contenido.json        obras con fotos, logos y portada
+contenido.json        registro de obras, fichas, logos y fotos de la portada
 historial/            versiones anteriores de contenido.json
 fotos/<obra>/         fotos en webp
 logos/                logos en gris
@@ -62,8 +63,8 @@ og/                   imagen al compartir el link
 posts/                imágenes 4:5 para redes
 ```
 
-La primera vez que arranca, la llena con las 11 obras y 18 logos que vienen con el
-código (`content/` y `public/`). **Respaldo:** copiar esa carpeta es respaldar todo.
+La primera vez que arranca, la llena con el registro, las 11 fichas y los 18 logos que
+vienen con el código (`content/` y `public/`). **Respaldo:** copiar esa carpeta es respaldar todo.
 
 ## Ver la web en el computador
 
@@ -77,23 +78,18 @@ guarda en `.env.local`. Abre la web y la intranet en `http://localhost:3000`.
 3. En **Variables**, crear `ADMIN_PASSWORD` con tu clave.
 4. Conectar el dominio `forax.cl`.
 
-## El registro de obras
+## El registro de obras y el PDF
 
-`content/obras.json` (las 159 obras) no se edita en la intranet: sale de
-`_build/obras_data.md` con `scripts/contenido.py`. Para agregar una obra nueva al
-registro: agregar la fila en `obras_data.md`, correr
+El registro vive en `contenido.json` y se edita en la intranet. `content/obras.json` es
+solo la semilla: las 159 obras de `_build/obras_data.md`, que se copian la primera vez.
+Un `contenido.json` de la v4 (sin registro y con una sola portada) se migra solo al
+arrancar: conserva las fotos y la portada elegida, y suma tres fotos más para que rote.
 
-```
-python3 scripts/contenido.py ../_build/obras_data.md ../FORAX_Fichas_Obras.pptx ../FORAX_Brochure_v11.pptx
-```
+El PDF (`/descargas/FORAX-registro-de-obras.pdf`) se arma al momento desde el registro,
+con la letra Outfit (`assets/fuentes/`).
 
-y volver a publicar. Después le creas la página y le subes fotos desde la intranet.
-
-El PDF del registro se regenera con la web corriendo:
-
-```
-python3 scripts/pdf_registro.py http://localhost:3000
-```
+Las cifras grandes del inicio se redondean hacia abajo (150+, 75.000+, 30+) para que nunca
+digan más de lo que hay en el registro. Los "40 años" están en `lib/site.ts` (`trayectoria`).
 
 ## Decisiones que conviene revisar
 
