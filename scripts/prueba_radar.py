@@ -1,4 +1,5 @@
 import asyncio, json, os, re, datetime
+from zoneinfo import ZoneInfo
 from playwright.async_api import async_playwright
 
 # Prueba de punta a punta del radar comercial. Requiere la web corriendo con una carpeta de
@@ -6,13 +7,25 @@ from playwright.async_api import async_playwright
 #   DATA_DIR=/tmp/datos-radar ADMIN_PASSWORD=prueba-local-123 \
 #   RADAR_CLAVE=<la que imprime scripts/radar_semilla.mjs> npx next start -p 3100
 #   BASE=http://localhost:3100 DATA_DIR=/tmp/datos-radar CLAVE=prueba-local-123 \
-#   N_NOVEDADES=18 N_ACCIONES=12 SALIDA=/tmp python3 scripts/prueba_radar.py
+#   N_NOVEDADES=19 N_ACCIONES=13 AGREGADO=cannon-home-2026-11 NOTA=http://127.0.0.1:8765/nota-cannon-home.html \
+#   SALIDA=/tmp python3 scripts/prueba_radar.py
 B = os.environ.get('BASE', 'http://localhost:3100')
 CLAVE = os.environ.get('CLAVE', 'prueba-local-123')
 DATA = os.environ.get('DATA_DIR', 'datos-prueba')
 N_NOV = int(os.environ.get('N_NOVEDADES', '18'))
 N_ACC = int(os.environ.get('N_ACCIONES', '12'))
 SALIDA = os.environ.get('SALIDA', '/tmp')
+# Página de prueba con etiquetas og: (python3 -m http.server 8765 -d scripts/prueba; el servidor necesita RADAR_PERMITIR_LOCAL=1)
+NOTA = os.environ.get('NOTA', '')
+TEXTO_NOTA = (
+    'Entre los avances figuran la puesta en marcha de un nuevo centro de distribución, la ampliación de líneas '
+    'productivas, la remodelación de tiendas y mejoras en los sistemas de atención al cliente. Maturana explicó que '
+    'estas iniciativas buscan sentar las bases para el desarrollo de la empresa. "Este año cerramos con 57 tiendas y '
+    'el plan de cobertura apunta a llegar a unas 70 en los próximos 18 meses", precisó el ejecutivo.\n\n'
+    'La estrategia se concentrará especialmente fuera de la capital. "Si bien en la RM vamos a seguir creciendo, el '
+    'plan contempla principalmente aperturas fuera de Santiago", sostuvo Maturana.\n\n'
+    'Pero las ambiciones de Cannon Home no se limitan al mercado chileno.'
+)
 ok = []
 
 
@@ -27,7 +40,7 @@ def disco():
 
 
 async def guardado(pg):
-    await pg.wait_for_function("document.querySelector('[role=status]')?.textContent === 'Guardado'", timeout=10000)
+    await pg.wait_for_function("document.querySelector('p[aria-live=polite]')?.textContent === 'Guardado'", timeout=10000)
 
 
 async def main():
@@ -72,6 +85,9 @@ async def main():
         chk(fechas == sorted(fechas, key=lambda f: f or '9999'), 'acciones ordenadas por fecha')
         d0 = disco()
         chk(len(d0['novedades']) == N_NOV and len(d0['acciones']) == N_ACC and d0['rev'] >= 1, 'radar.json creado desde la semilla')
+        AGREGADO = os.environ.get('AGREGADO', '')
+        if AGREGADO:
+            chk(d0['novedades'][0]['id'] == AGREGADO and AGREGADO in d0['importados'], f'suma arriba lo de radar-agregar.enc y lo anota ({d0["novedades"][0]["id"]})')
         vinculadas = await pg.locator('section[aria-labelledby=t-acciones] button:has-text("↳")').count()
         chk(vinculadas == sum(1 for a in d0['acciones'] if a['novedad']), f'cada acción muestra su novedad ({vinculadas})')
 
@@ -234,6 +250,35 @@ async def main():
         chk(await pg.locator(f'#n-{id1} [aria-label="Título"]').input_value() == 'Título editado en la prueba', 'los cambios siguen al recargar')
         hist = os.listdir(os.path.join(DATA, 'historial-radar'))
         chk(len(hist) >= 10, f'guarda historial de versiones ({len(hist)})')
+
+        # 17b. pegar noticias
+        caja = pg.locator('#pegar-noticia')
+        await caja.fill(TEXTO_NOTA)
+        await pg.click('button:has-text("Agregar al radar")')
+        await pg.wait_for_selector('text=Quedó arriba como novedad nueva')
+        await guardado(pg)
+        n0 = disco()['novedades'][0]
+        chk(n0['empresa'] == 'Cannon Home', f'texto pegado: detecta la empresa ({n0["empresa"]})')
+        chk('57 tiendas' in n0['monto'], f'texto pegado: saca la cifra ({n0["monto"]})')
+        chk(n0['radar'] == 'expansion' and n0['estado'] == 'nueva' and n0['fuente'] == '', 'texto pegado: queda como expansión nueva, sin fuente')
+        chk(n0['fecha'] == datetime.datetime.now(ZoneInfo('America/Santiago')).date().isoformat(), 'texto pegado: fecha de hoy')
+        chk('Maturana' in n0['detalle'] and len(n0['titulo']) <= 160, 'texto pegado: título corto y el texto entero en el detalle')
+        chk(await pg.evaluate('document.activeElement?.getAttribute("aria-label")') == 'Título', 'queda listo para corregir el título')
+        chk(await caja.input_value() == '', 'la caja se limpia')
+        if NOTA:
+            await caja.fill(f'Mira esta: {NOTA} ojo con esto')
+            await pg.click('button:has-text("Agregar al radar")')
+            await pg.wait_for_selector('text=Quedó arriba como novedad nueva')
+            await guardado(pg)
+            n0 = disco()['novedades'][0]
+            chk(n0['titulo'] == 'Cannon Home acelera su expansión y apunta a 70 tiendas', f'enlace: toma el título de la página sin el nombre del diario ({n0["titulo"]})')
+            chk(n0['fecha'] == '2026-11-28', f'enlace: toma la fecha de publicación en hora de Chile ({n0["fecha"]})')
+            chk(n0['fuente'] == NOTA, 'enlace: guarda la fuente')
+            chk('US$ 12 millones' in n0['monto'] and '20.000 m²' in n0['monto'], f'enlace: saca monto y m² ({n0["monto"]})')
+            chk(n0['detalle'].startswith('La cadena de productos para el hogar') and 'ojo con esto' in n0['detalle'], 'enlace: bajada de la página más el texto pegado')
+            chk(n0['empresa'] == 'Cannon Home', 'enlace: detecta la empresa')
+        r = await pg.request.post(B + '/api/intranet/radar/', data={'op': 'pegarNoticia', 'texto': '   '})
+        chk(r.status == 400, f'pegar vacío da error ({r.status})')
 
         # 18. seguridad y sitio público
         r = await pg.request.post(B + '/api/intranet/radar/', data={'op': 'crearNovedad'}, headers={'Origin': 'https://otro-sitio.com'})

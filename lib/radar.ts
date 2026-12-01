@@ -7,6 +7,10 @@
 // La primera vez que arranca sin radar.json, carga el radar inicial de
 // content/radar-semilla.enc, que va cifrado porque el repositorio es público. La clave está
 // en la variable RADAR_CLAVE (ver scripts/radar_semilla.mjs). Sin clave, parte vacío.
+//
+// content/radar-agregar.enc (mismo formato y clave) sirve para sumar novedades y acciones
+// a un radar que ya existe, sin tocar lo que hay: cada una se agrega una sola vez, aunque
+// después se borre.
 // Solo se usa en el servidor.
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -31,6 +35,7 @@ const ARCHIVO = path.join(DATA_DIR, 'radar.json');
 const HISTORIAL = path.join(DATA_DIR, 'historial-radar');
 const MAX_HISTORIAL = 100;
 const SEMILLA = path.join(process.cwd(), 'content', 'radar-semilla.enc');
+const AGREGAR = path.join(process.cwd(), 'content', 'radar-agregar.enc');
 
 // ------------------------------------------------------------------ limpieza de campos
 
@@ -107,8 +112,8 @@ function accionVacia(): Accion {
 }
 
 /** Deja cualquier JSON (la semilla o un archivo editado a mano) con la forma correcta. */
-function normalizar(bruto: unknown): DatosRadar {
-  const b = (bruto && typeof bruto === 'object' ? bruto : {}) as { rev?: unknown; novedades?: unknown; acciones?: unknown };
+function normalizar(bruto: unknown, otrasNovedades: Novedad[] = []): DatosRadar {
+  const b = (bruto && typeof bruto === 'object' ? bruto : {}) as { rev?: unknown; novedades?: unknown; acciones?: unknown; importados?: unknown };
   const novedades: Novedad[] = [];
   for (const x of Array.isArray(b.novedades) ? b.novedades : []) {
     const n = novedadVacia();
@@ -124,12 +129,13 @@ function normalizar(bruto: unknown): DatosRadar {
     const o = (x ?? {}) as Partial<Accion>;
     if (typeof o.id === 'string' && /^[\w-]{4,40}$/.test(o.id) && !acciones.some((y) => y.id === o.id)) a.id = o.id;
     if (typeof o.creada === 'string' && !Number.isNaN(Date.parse(o.creada))) a.creada = o.creada;
-    aplicarAccion(a, o, novedades);
+    aplicarAccion(a, o, [...novedades, ...otrasNovedades]);
     if (a.hecha && typeof o.hechaEn === 'string' && !Number.isNaN(Date.parse(o.hechaEn))) a.hechaEn = o.hechaEn;
     acciones.push(a);
   }
   const rev = typeof b.rev === 'number' && Number.isFinite(b.rev) && b.rev > 0 ? Math.floor(b.rev) : 0;
-  return { version: 1, rev, novedades, acciones };
+  const importados = Array.isArray(b.importados) ? b.importados.filter((x): x is string => typeof x === 'string').slice(-5000) : [];
+  return { version: 1, rev, novedades, acciones, importados };
 }
 
 // ------------------------------------------------------------------ lectura y escritura
@@ -138,6 +144,7 @@ let cache: { mtime: number; datos: DatosRadar } | null = null;
 
 export function leerRadar(): DatosRadar {
   sembrarSiFalta();
+  aplicarAgregados();
   const mtime = fs.statSync(ARCHIVO).mtimeMs;
   if (cache && cache.mtime === mtime) return cache.datos;
   const datos = normalizar(JSON.parse(fs.readFileSync(ARCHIVO, 'utf8')));
@@ -163,7 +170,7 @@ function guardarRadar(d: DatosRadar) {
 function sembrarSiFalta() {
   if (fs.existsSync(ARCHIVO)) return;
   fs.mkdirSync(DATA_DIR, { recursive: true });
-  let datos: DatosRadar = { version: 1, rev: 0, novedades: [], acciones: [] };
+  let datos: DatosRadar = { version: 1, rev: 0, novedades: [], acciones: [], importados: [] };
   const clave = process.env.RADAR_CLAVE?.trim();
   if (clave && fs.existsSync(SEMILLA)) {
     try {
@@ -174,6 +181,31 @@ function sembrarSiFalta() {
     }
   }
   guardarRadar(datos);
+}
+
+// Una vez por arranque del servidor: los archivos de content/ solo cambian con un deploy.
+let agregadosRevisados = false;
+
+function aplicarAgregados() {
+  if (agregadosRevisados) return;
+  agregadosRevisados = true;
+  const clave = process.env.RADAR_CLAVE?.trim();
+  if (!clave || !fs.existsSync(AGREGAR)) return;
+  try {
+    const d = fs.existsSync(ARCHIVO) ? normalizar(JSON.parse(fs.readFileSync(ARCHIVO, 'utf8'))) : normalizar({});
+    const extra = normalizar(JSON.parse(descifrarSemilla(fs.readFileSync(AGREGAR, 'utf8'), clave)), d.novedades);
+    const ya = new Set([...d.importados, ...d.novedades.map((n) => n.id), ...d.acciones.map((a) => a.id)]);
+    const novedades = extra.novedades.filter((n) => !ya.has(n.id));
+    const acciones = extra.acciones.filter((a) => !ya.has(a.id));
+    if (!novedades.length && !acciones.length) return;
+    d.novedades.unshift(...novedades);
+    d.acciones.push(...acciones);
+    d.importados.push(...novedades.map((n) => n.id), ...acciones.map((a) => a.id));
+    guardarRadar(d);
+    console.log(`Radar: se agregaron ${novedades.length} novedades y ${acciones.length} acciones de content/radar-agregar.enc.`);
+  } catch (e) {
+    console.error('No se pudo leer content/radar-agregar.enc con RADAR_CLAVE.', e);
+  }
 }
 
 /** Formato de scripts/radar_semilla.mjs: base64 de [iv 12 bytes][etiqueta 16 bytes][gzip cifrado]. */

@@ -102,7 +102,104 @@ OK    sin errores de JavaScript ([])
 78/78 pruebas OK
 ```
 
-# Pruebas del radar comercial (30-nov-2026)
+# Pruebas del radar comercial (30-nov-2026, con pegar noticia)
+
+1. Sobre la v5 (menú Marketing). `npm ci`, `npx tsc --noEmit` y `npx next build` sin errores.
+2. Servidor con carpeta de datos vacía, clave de prueba, `RADAR_CLAVE` y
+   `RADAR_PERMITIR_LOCAL=1` (solo en la prueba, para poder leer una página local). Carga
+   el radar inicial (18 novedades, 12 acciones) y luego `content/radar-agregar.enc`
+   (Cannon Home: 1 novedad, 1 acción). Log del servidor:
+   `Radar inicial cargado: 18 novedades y 12 acciones.` y
+   `Radar: se agregaron 1 novedades y 1 acciones de content/radar-agregar.enc.`
+3. Una página de diario de prueba (`scripts/prueba/nota-cannon-home.html`, con etiquetas
+   og: y fecha de publicación) servida con `python3 -m http.server 8765 -d scripts/prueba`.
+4. `scripts/prueba_radar.py` con `N_NOVEDADES=19 N_ACCIONES=13 AGREGADO=cannon-home-2026-11
+   NOTA=http://127.0.0.1:8765/nota-cannon-home.html`: lo de antes más pegar un texto,
+   pegar un enlace con comentario y pegar vacío.
+5. Reinicio aparte: se borró Cannon Home (novedad y acción) por la API, se reinició el
+   servidor sin `RADAR_PERMITIR_LOCAL` y se abrió el radar. Resultado: Cannon Home no
+   volvió (`importados` lo recuerda), y pegar un enlace a 127.0.0.1 no leyó la página:
+   la novedad quedó con el título sacado del enlace (`Cannon home acelera su expansion`)
+   y la fecha de hoy.
+6. `scripts/prueba_intranet.py` de la v5 otra vez: 78/78 OK.
+
+```
+OK    sin sesión el radar redirige a entrar
+OK    sin sesión la API del radar pide entrar (401)
+OK    el menú de la intranet tiene Marketing
+OK    Marketing marca las acciones para hoy o atrasadas (0)
+OK    abre el radar
+OK    el menú marca Marketing
+OK    /intranet/marketing/ lleva al radar
+OK    carga las novedades de la semilla (19)
+OK    carga las acciones de la semilla (13)
+OK    acciones ordenadas por fecha
+OK    radar.json creado desde la semilla
+OK    suma arriba lo de radar-agregar.enc y lo anota (cannon-home-2026-11)
+OK    cada acción muestra su novedad (12)
+OK    filtro Permisos (2)
+OK    edita el título y guarda con Enter
+OK    guarda solo al dejar de escribir
+OK    el detalle crece con el texto (104px)
+OK    Escape deshace sin guardar
+OK    cambia el fit
+OK    cambia el radar
+OK    marca la novedad como revisada
+OK    se va la marca de nueva
+OK    crea una acción ligada a la novedad
+OK    la novedad pasa a revisada
+OK    la acción nueva queda lista para escribir
+OK    escribe sobre el texto sugerido
+OK    agrega una acción con Enter
+OK    guarda la fecha
+OK    la acción vencida se ve en rojo
+OK    el resumen cuenta las vencidas
+OK    la vencida sube primera
+OK    marca la acción como hecha
+OK    pasa a Hechas
+OK    desmarcar la devuelve a pendientes
+OK    no quedó ninguna otra marcada
+OK    descartar la saca de Activas
+OK    aparece en Descartadas
+OK    recuperar la devuelve
+OK    la novedad nueva queda lista para escribir
+OK    crea la novedad arriba
+OK    rechaza un enlace que no es web
+OK    completa https en el enlace
+OK    muestra el enlace para abrir
+OK    el primer clic de Borrar no borra
+OK    borra la novedad
+OK    sus acciones quedan, sin el vínculo
+OK    borra la acción
+OK    los cambios siguen al recargar
+OK    guarda historial de versiones (20)
+OK    texto pegado: detecta la empresa (Cannon Home)
+OK    texto pegado: saca la cifra (57 tiendas)
+OK    texto pegado: queda como expansión nueva, sin fuente
+OK    texto pegado: fecha de hoy
+OK    texto pegado: título corto y el texto entero en el detalle
+OK    queda listo para corregir el título
+OK    la caja se limpia
+OK    enlace: toma el título de la página sin el nombre del diario (Cannon Home acelera su expansión y apunta a 70 tiendas)
+OK    enlace: toma la fecha de publicación en hora de Chile (2026-11-28)
+OK    enlace: guarda la fuente
+OK    enlace: saca monto y m² (US$ 12 millones · 20.000 m²)
+OK    enlace: bajada de la página más el texto pegado
+OK    enlace: detecta la empresa
+OK    pegar vacío da error (400)
+OK    pedido desde otro sitio rechazado (403)
+OK    operación desconocida rechazada (400)
+OK    id inexistente da un error claro
+OK    el radar no se puede leer por /media (404, 404)
+OK    el sitio público sigue respondiendo
+OK    en el teléfono no se sale de la pantalla (390px)
+OK    después de salir la API pide sesión (401)
+OK    sin errores de JavaScript ([])
+
+71/71 pruebas OK
+```
+
+# Pruebas del radar comercial (30-nov-2026, primera versión)
 
 Repetidas con la v5: el radar cuelga del menú **Marketing** (`/intranet/radar/`) y el aviso
 rojo del menú cuenta las acciones para hoy o atrasadas. Datos de prueba propios en

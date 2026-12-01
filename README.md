@@ -50,6 +50,7 @@ Una página tipo Notion con dos partes: arriba las **novedades** que traen los r
 
 | Qué | Cómo |
 | --- | --- |
+| Pegar una noticia | En **Pegar noticia**, arriba: el enlace, el texto copiado o ambos, y **Agregar al radar**. Queda arriba como novedad nueva (radar Expansión salvo que hable de permisos, arquitectos o brokers). Con enlace, toma el título, la bajada y la fecha de la página; del texto saca la empresa y cifras (US$, UF, m², tiendas o sucursales) cuando las encuentra. Lo demás se corrige a mano |
 | Editar cualquier texto | Clic y escribir. Se guarda solo al dejar de escribir, al salir del campo o con Enter. Escape deshace |
 | Radar, fit y tipo | Las etiquetas de color son menús: clic para cambiar |
 | Filtrar novedades | Por radar (Todas, Expansión, Brokers, Permisos, Arquitectos) y por estado (Activas, Por revisar, Descartadas) |
@@ -73,6 +74,21 @@ node scripts/radar_semilla.mjs radar-semilla.json   # escribe el .enc e imprime 
 
 y poner esa clave en `RADAR_CLAVE`. Los archivos `radar-semilla*.json` (sin cifrar) están
 en `.gitignore`.
+
+**Sumar a un radar que ya existe.** `content/radar-agregar.enc` (mismo cifrado y misma
+clave) trae novedades y acciones que se agregan al radar en uso, arriba, sin tocar lo que
+ya hay. Se lee al arrancar después de cada deploy. Cada id se agrega una sola vez: queda
+anotado en `importados` dentro de `radar.json`, así que si después se borra en la
+intranet no vuelve. Para generarlo con la clave actual:
+
+```
+RADAR_CLAVE=... node scripts/radar_semilla.mjs nuevas.json agregar
+```
+
+Al leer un enlace, el servidor solo abre páginas públicas por http o https (nada de
+direcciones internas ni de la red local), sigue hasta 3 redirecciones, espera 8 segundos y
+lee como máximo 1,5 MB. Si la página no se puede leer, la novedad igual se crea con el
+texto pegado y un título sacado del enlace.
 
 ### Seguridad
 

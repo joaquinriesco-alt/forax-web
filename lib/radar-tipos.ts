@@ -55,6 +55,8 @@ export type DatosRadar = {
   rev: number;
   novedades: Novedad[];
   acciones: Accion[];
+  /** Ids ya agregados desde content/radar-agregar.enc: no se vuelven a agregar aunque se borren. */
+  importados: string[];
 };
 
 export type CamposNovedad = Partial<Omit<Novedad, 'id' | 'creada'>>;

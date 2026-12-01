@@ -1,12 +1,14 @@
 // Cambios del radar comercial. Cada respuesta devuelve el radar completo, ya guardado.
 import { verificarPedido } from '@/lib/sesion';
-import { borrarAccion, borrarNovedad, crearAccion, crearNovedad, editarAccion, editarNovedad, ErrorRadar } from '@/lib/radar';
+import { leerNoticia } from '@/lib/noticia';
+import { borrarAccion, borrarNovedad, crearAccion, crearNovedad, editarAccion, editarNovedad, ErrorRadar, hoySantiago } from '@/lib/radar';
 import type { CamposAccion, CamposNovedad } from '@/lib/radar-tipos';
 
 export const dynamic = 'force-dynamic';
 
 type Pedido =
   | { op: 'crearNovedad'; campos?: CamposNovedad }
+  | { op: 'pegarNoticia'; texto: string }
   | { op: 'editarNovedad'; id: string; campos: CamposNovedad }
   | { op: 'borrarNovedad'; id: string }
   | { op: 'crearAccion'; campos?: CamposAccion }
@@ -25,6 +27,12 @@ export async function POST(req: Request) {
       case 'crearNovedad':
         r = await crearNovedad(campos as CamposNovedad);
         break;
+      case 'pegarNoticia': {
+        const texto = typeof p.texto === 'string' ? p.texto.trim() : '';
+        if (!texto) throw new ErrorRadar('Pega el enlace o el texto de la noticia.');
+        r = await crearNovedad(await leerNoticia(texto, hoySantiago()));
+        break;
+      }
       case 'editarNovedad':
         r = await editarNovedad(id, campos as CamposNovedad);
         break;

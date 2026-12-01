@@ -94,6 +94,14 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
     if (r.id) setFoco(`titulo-${r.id}`);
   }
 
+  async function pegarNoticia(texto: string) {
+    setFiltro('todas');
+    setVista('activas');
+    const r = await enviar({ op: 'pegarNoticia', texto });
+    if (r.id) setFoco(`titulo-${r.id}`);
+    return r;
+  }
+
   async function nuevaAccion(campos: CamposAccion) {
     const r = await enviar({ op: 'crearAccion', campos });
     if (r.id) setFoco(`accion-${r.id}`);
@@ -151,7 +159,9 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
           </button>
         </div>
 
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+        <PegarNoticia pegar={pegarNoticia} />
+
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap gap-1" role="group" aria-label="Filtrar por radar">
             {(['todas', ...RADARES.map((r) => r.id)] as FiltroRadar[]).map((id) => (
               <button key={id} type="button" className="chip" aria-pressed={filtro === id} onClick={() => setFiltro(id)}>
@@ -449,6 +459,64 @@ function FilaAccion({
         </div>
       </div>
     </li>
+  );
+}
+
+/** Caja para pegar una noticia (enlace, texto o ambos). Se convierte en una novedad nueva. */
+function PegarNoticia({ pegar }: { pegar: (texto: string) => Promise<{ error?: string; id?: string }> }) {
+  const [texto, setTexto] = useState('');
+  const [leyendo, setLeyendo] = useState(false);
+  const [listo, setListo] = useState<string | null>(null);
+  async function enviar() {
+    const t = texto.trim();
+    if (!t || leyendo) return;
+    setLeyendo(true);
+    setListo(null);
+    const r = await pegar(t);
+    setLeyendo(false);
+    if (!r.error) {
+      setTexto('');
+      setListo('Quedó arriba como novedad nueva. Revisa empresa, ticket y fit.');
+    }
+  }
+  return (
+    <form
+      className="mt-4 border border-dashed border-linea bg-niebla/40 p-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        enviar();
+      }}
+    >
+      <label htmlFor="pegar-noticia" className="text-sm font-medium">
+        Pegar noticia
+      </label>
+      <textarea
+        id="pegar-noticia"
+        rows={2}
+        value={texto}
+        onChange={(e) => {
+          setTexto(e.target.value);
+          setListo(null);
+        }}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+            e.preventDefault();
+            enviar();
+          }
+        }}
+        maxLength={20000}
+        placeholder="Pega el enlace de la noticia, el texto o ambos"
+        className="campo mt-1 resize-y text-[0.9375rem]"
+      />
+      <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-xs text-gris" role="status">
+          {leyendo ? 'Leyendo la noticia…' : listo ?? 'Toma el título, la fecha y las cifras. Lo demás lo completas tú.'}
+        </p>
+        <button type="submit" className="boton !px-4 !py-2 !text-sm" disabled={leyendo || !texto.trim()}>
+          {leyendo ? 'Leyendo…' : 'Agregar al radar'}
+        </button>
+      </div>
+    </form>
   );
 }
 
