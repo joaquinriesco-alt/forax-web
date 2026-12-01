@@ -7,6 +7,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import {
   FITS,
   RADARES,
+  TAREAS_IA,
   TIPOS_ACCION,
   urlAdjunto,
   type Accion,
@@ -16,9 +17,10 @@ import {
   type Fit,
   type Novedad,
   type RadarId,
+  type TareaIA,
   type TipoAccion,
 } from '@/lib/radar-tipos';
-import { radar as pedir, subirNoticia, type RespuestaRadar } from './api';
+import { pedirIA, radar as pedir, subirNoticia, type RespuestaRadar } from './api';
 import { Aviso, BotonConfirmar } from './ui';
 
 const NOMBRE_RADAR = Object.fromEntries(RADARES.map((r) => [r.id, r.nombre])) as Record<RadarId, string>;
@@ -60,7 +62,7 @@ function fechaCorta(f: string): string {
   return f;
 }
 
-export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
+export function Radar({ inicial, hoy, ia }: { inicial: DatosRadar; hoy: string; ia: boolean }) {
   const [datos, setDatos] = useState(inicial);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -146,6 +148,22 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
     setTimeout(() => document.getElementById(`n-${n.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
   }
 
+  /** Agrega un borrador de la IA al final de las notas de la acción. */
+  const guardarEnNotas = (a: Accion, titulo: string, texto: string) =>
+    editarAccion(a.id, { notas: [a.notas.trim(), `${titulo} (${fechaCorta(hoy)}):\n${texto.trim()}`].filter(Boolean).join('\n\n') });
+
+  const accionConBorrador = (n: Novedad, tarea: TareaIA, titulo: string, texto: string) =>
+    nuevaAccion(
+      {
+        tipo: tarea === 'llamada' ? 'Llamar' : tarea === 'preguntas' ? 'Reunión' : 'Escribir',
+        texto: `${titulo}: ${n.empresa || n.titulo}`.slice(0, 300),
+        quien: n.empresa,
+        novedades: [n.id],
+        notas: `${titulo} (${fechaCorta(hoy)}):\n${texto.trim()}`,
+      },
+      false,
+    );
+
   const vincular = (a: Accion, id: string) => editarAccion(a.id, { novedades: [...a.novedades.filter((x) => x !== id), id] });
   const desvincular = (a: Accion, id: string) => editarAccion(a.id, { novedades: a.novedades.filter((x) => x !== id) });
 
@@ -182,6 +200,8 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
       desvincular={(id) => desvincular(a, id)}
       agregar={(texto, archivos) => agregarNoticia(texto, archivos, a.id)}
       irANovedad={irANovedad}
+      ia={ia}
+      guardarEnNotas={(titulo, texto) => guardarEnNotas(a, titulo, texto)}
     />
   );
 
@@ -275,6 +295,8 @@ export function Radar({ inicial, hoy }: { inicial: DatosRadar; hoy: string }) {
                   nuevaAccion({ tipo: 'Contactar', texto: n.empresa ? `Contactar a ${n.empresa}` : '', quien: n.empresa, novedades: [n.id] })
                 }
                 abrirAccion={(id) => abrirAccion(id)}
+                ia={ia}
+                accionConBorrador={(tarea, titulo, texto) => accionConBorrador(n, tarea, titulo, texto)}
               />
             ))}
           </ul>
@@ -300,6 +322,8 @@ function FilaAccion({
   desvincular,
   agregar,
   irANovedad,
+  ia,
+  guardarEnNotas,
 }: {
   a: Accion;
   hoy: string;
@@ -314,6 +338,8 @@ function FilaAccion({
   desvincular: (id: string) => void;
   agregar: Agregar;
   irANovedad: (n: Novedad) => void;
+  ia: boolean;
+  guardarEnNotas: (titulo: string, texto: string) => void;
 }) {
   const vencida = !a.hecha && !!a.vence && a.vence < hoy;
   const esHoy = !a.hecha && a.vence === hoy;
@@ -387,6 +413,8 @@ function FilaAccion({
           desvincular={desvincular}
           agregar={agregar}
           irANovedad={irANovedad}
+          ia={ia}
+          guardarEnNotas={guardarEnNotas}
         />
       )}
     </li>
@@ -403,6 +431,8 @@ function FichaAccion({
   desvincular,
   agregar,
   irANovedad,
+  ia,
+  guardarEnNotas,
 }: {
   a: Accion;
   vinculadas: Novedad[];
@@ -413,6 +443,8 @@ function FichaAccion({
   desvincular: (id: string) => void;
   agregar: Agregar;
   irANovedad: (n: Novedad) => void;
+  ia: boolean;
+  guardarEnNotas: (titulo: string, texto: string) => void;
 }) {
   return (
     <div id={`ficha-${a.id}`} className="mb-4 rounded-[3px] border border-linea bg-white p-4 md:ml-7 md:p-5">
@@ -455,7 +487,9 @@ function FichaAccion({
       ) : (
         <ul className="mt-1">
           {vinculadas.map((n) => (
-            <TarjetaNoticia key={n.id} n={n} quitar={() => desvincular(n.id)} irA={() => irANovedad(n)} />
+            <TarjetaNoticia key={n.id} n={n} quitar={() => desvincular(n.id)} irA={() => irANovedad(n)}>
+              <PedirIA novedad={n.id} accion={a.id} lista={ia} usar={{ texto: 'Guardar en mis notas', hacer: (_t, titulo, texto) => guardarEnNotas(titulo, texto) }} />
+            </TarjetaNoticia>
           ))}
         </ul>
       )}
@@ -484,7 +518,7 @@ function FichaAccion({
 }
 
 /** Noticia vinculada a una acción, para leer antes de llamar. */
-function TarjetaNoticia({ n, quitar, irA }: { n: Novedad; quitar: () => void; irA: () => void }) {
+function TarjetaNoticia({ n, quitar, irA, children }: { n: Novedad; quitar: () => void; irA: () => void; children?: React.ReactNode }) {
   const [entero, setEntero] = useState(false);
   const largo = n.detalle.length > 320;
   const pdfs = n.adjuntos.filter((x) => x.tipo === 'pdf');
@@ -531,6 +565,7 @@ function TarjetaNoticia({ n, quitar, irA }: { n: Novedad; quitar: () => void; ir
         </button>
         <BotonConfirmar texto="Quitar" confirmar="¿Quitar de la acción?" onConfirmar={quitar} className="btn-borrar" />
       </div>
+      {children}
     </li>
   );
 }
@@ -594,6 +629,8 @@ function ItemNovedad({
   borrar,
   crearAccion,
   abrirAccion,
+  ia,
+  accionConBorrador,
 }: {
   n: Novedad;
   acciones: Accion[];
@@ -602,6 +639,8 @@ function ItemNovedad({
   borrar: () => void;
   crearAccion: () => void;
   abrirAccion: (id: string) => void;
+  ia: boolean;
+  accionConBorrador: (tarea: TareaIA, titulo: string, texto: string) => void;
 }) {
   return (
     <li id={`n-${n.id}`} className={`group scroll-mt-24 border-b border-linea py-5 ${n.estado === 'descartada' ? 'opacity-60' : ''}`}>
@@ -683,6 +722,8 @@ function ItemNovedad({
         )}
       </dl>
 
+      <PedirIA novedad={n.id} lista={ia} usar={{ texto: 'Crear acción con esto', hacer: accionConBorrador }} />
+
       {acciones.length > 0 && (
         <ul className="mt-2 flex min-w-0 flex-wrap gap-2" aria-label="Acciones de esta novedad">
           {acciones.map((a) => (
@@ -723,6 +764,169 @@ function Prop({ etiqueta, children }: { etiqueta: string; children: React.ReactN
     <div className="flex min-w-0 items-center gap-2">
       <dt className="w-16 shrink-0 text-sm text-gris">{etiqueta}</dt>
       <dd className="min-w-0 flex-1">{children}</dd>
+    </div>
+  );
+}
+
+/**
+ * Pedirle a la IA un borrador sobre la noticia (y la acción, si se abre desde una ficha): un
+ * mensaje de LinkedIn, un mail en frío, un guion de llamada, preguntas para la reunión o lo que
+ * se escriba. El borrador se puede corregir, copiar y guardar.
+ */
+function PedirIA({
+  novedad,
+  accion,
+  lista,
+  usar,
+}: {
+  novedad: string;
+  accion?: string;
+  lista: boolean;
+  usar: { texto: string; hacer: (tarea: TareaIA, titulo: string, texto: string) => void };
+}) {
+  const [abierto, setAbierto] = useState(false);
+  const [pedido, setPedido] = useState('');
+  const [cargando, setCargando] = useState<TareaIA | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [resultado, setResultado] = useState<{ tarea: TareaIA; titulo: string; pedido: string; texto: string } | null>(null);
+  const [aviso, setAviso] = useState<string | null>(null);
+  const caja = useRef<HTMLTextAreaElement>(null);
+
+  useLayoutEffect(() => {
+    const el = caja.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = `${el.scrollHeight + 2}px`;
+  }, [resultado?.texto]);
+
+  async function pedirA(tarea: TareaIA, extra: string, anterior = '') {
+    if (cargando) return;
+    setCargando(tarea);
+    setError(null);
+    setAviso(null);
+    const r = await pedirIA({ tarea, novedad, accion, pedido: extra, anterior });
+    setCargando(null);
+    if (r.error || !r.texto) {
+      setError(r.error ?? 'La IA no devolvió texto.');
+      return;
+    }
+    const titulo = tarea === 'libre' ? extra.slice(0, 60) : (TAREAS_IA.find((t) => t.id === tarea)?.nombre ?? 'Borrador');
+    setResultado({ tarea, titulo, pedido: extra, texto: r.texto });
+  }
+
+  async function copiar(texto: string, que: string) {
+    try {
+      await navigator.clipboard.writeText(texto);
+    } catch {
+      caja.current?.select();
+      document.execCommand('copy');
+    }
+    setAviso(`${que} copiado. Pégalo en LinkedIn o en el correo.`);
+  }
+
+  // La invitación y el mensaje de LinkedIn van en lugares distintos: se copian por separado.
+  const linkedin = resultado ? /^\s*Invitación:\s*\n([\s\S]*?)\n\s*\n\s*Mensaje:\s*\n([\s\S]*)$/.exec(resultado.texto) : null;
+
+  if (!abierto) {
+    return (
+      <button type="button" onClick={() => setAbierto(true)} className="mt-2 text-sm font-medium text-azul hover:underline" data-ia-abrir={novedad}>
+        ✦ Pedirle a la IA
+      </button>
+    );
+  }
+
+  return (
+    <div className="mt-3 rounded-[3px] border border-[#D6E0FA] bg-[#F5F8FF] p-3" data-ia={novedad}>
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium">✦ Pedirle a la IA</p>
+        <button type="button" onClick={() => setAbierto(false)} className="btn-borrar !px-2 !py-0.5" aria-label="Cerrar la IA">
+          ×
+        </button>
+      </div>
+      {!lista && <p className="mt-1 text-sm text-gris">Falta conectar la IA: agrega la variable ANTHROPIC_API_KEY en Railway.</p>}
+      <div className="mt-2 flex flex-wrap gap-1.5">
+        {TAREAS_IA.map((t) => (
+          <button key={t.id} type="button" className="btn-secundario" disabled={!lista || !!cargando} onClick={() => pedirA(t.id, '')}>
+            {cargando === t.id ? 'Escribiendo…' : t.nombre}
+          </button>
+        ))}
+      </div>
+      <form
+        className="mt-2 flex gap-2"
+        onSubmit={(e) => {
+          e.preventDefault();
+          if (pedido.trim()) pedirA('libre', pedido.trim());
+        }}
+      >
+        <input
+          value={pedido}
+          onChange={(e) => setPedido(e.target.value)}
+          maxLength={1500}
+          disabled={!lista}
+          placeholder="O pide otra cosa: un WhatsApp, un seguimiento, más corto…"
+          aria-label="Pedido a la IA"
+          className="campo min-w-0 flex-1 !py-1.5 text-[0.9375rem]"
+        />
+        <button type="submit" className="btn-secundario" disabled={!lista || !!cargando || !pedido.trim()}>
+          {cargando === 'libre' ? 'Escribiendo…' : 'Pedir'}
+        </button>
+      </form>
+      {cargando && (
+        <p className="mt-2 text-sm text-gris" role="status">
+          Escribiendo con la noticia{accion ? ', tus notas' : ''} y las obras de Forax…
+        </p>
+      )}
+      {error && (
+        <div className="mt-2">
+          <Aviso texto={error} />
+        </div>
+      )}
+      {resultado && !cargando && (
+        <div className="mt-3">
+          <p className="text-xs text-gris">{resultado.titulo}. Revísalo y corrígelo antes de mandarlo.</p>
+          <textarea
+            ref={caja}
+            value={resultado.texto}
+            onChange={(e) => setResultado({ ...resultado, texto: e.target.value })}
+            aria-label="Borrador de la IA"
+            className="campo mt-1 resize-none overflow-hidden whitespace-pre-wrap text-[0.9375rem] leading-relaxed"
+          />
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            {linkedin ? (
+              <>
+                <button type="button" className="boton !px-4 !py-2 !text-sm" onClick={() => copiar(linkedin[1].trim(), 'Invitación')}>
+                  Copiar invitación
+                </button>
+                <button type="button" className="boton !px-4 !py-2 !text-sm" onClick={() => copiar(linkedin[2].trim(), 'Mensaje')}>
+                  Copiar mensaje
+                </button>
+              </>
+            ) : (
+              <button type="button" className="boton !px-4 !py-2 !text-sm" onClick={() => copiar(resultado.texto, 'Texto')}>
+                Copiar
+              </button>
+            )}
+            <button
+              type="button"
+              className="btn-secundario"
+              onClick={() => {
+                usar.hacer(resultado.tarea, resultado.titulo, resultado.texto);
+                setAviso(accion ? 'Guardado en tus notas.' : 'Quedó como acción arriba, con el borrador en sus notas.');
+              }}
+            >
+              {usar.texto}
+            </button>
+            <button type="button" className="btn-secundario" onClick={() => pedirA(resultado.tarea, resultado.pedido, resultado.texto)}>
+              Otra versión
+            </button>
+          </div>
+          {aviso && (
+            <p className="mt-2 text-sm text-[#054F31]" role="status">
+              {aviso}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

@@ -78,5 +78,14 @@ export type CamposNovedad = Partial<Omit<Novedad, 'id' | 'creada' | 'adjuntos'>>
 /** `novedad` es el campo antiguo (una sola noticia por acción); se sigue aceptando al leer. */
 export type CamposAccion = Partial<Omit<Accion, 'id' | 'creada' | 'hechaEn'>> & { novedad?: string | null };
 
+/** Lo que se le puede pedir a la IA sobre una noticia (además de un pedido libre). */
+export const TAREAS_IA = [
+  { id: 'linkedin', nombre: 'Mensaje LinkedIn' },
+  { id: 'mail', nombre: 'Mail en frío' },
+  { id: 'llamada', nombre: 'Guion de llamada' },
+  { id: 'preguntas', nombre: 'Preguntas para la reunión' },
+] as const;
+export type TareaIA = (typeof TAREAS_IA)[number]['id'] | 'libre';
+
 /** Dirección para abrir un adjunto (con sesión). */
 export const urlAdjunto = (archivo: string) => `/api/intranet/radar/adjunto/${archivo}/`;

@@ -65,6 +65,26 @@ tiene su ficha con las noticias que la explican y notas propias, para llamar inf
 | Marcar hecha | El cuadro de la izquierda. Pasa a **acciones hechas**, abajo; se puede desmarcar |
 | Para cuándo | Las vencidas se ven en rojo y suben primeras |
 
+**Pedirle a la IA.** Bajo cada noticia (en novedades y dentro de la ficha de una acción)
+está **✦ Pedirle a la IA**: Mensaje LinkedIn (la invitación y el mensaje, cada uno con su
+botón para copiar), Mail en frío, Guion de llamada, Preguntas para la reunión, o un pedido
+libre. El borrador se puede corregir ahí mismo, copiar, pedir otra versión y guardar: en la
+ficha de una acción queda al final de **Mis notas**; en una novedad, **Crear acción con
+esto** crea la acción con el borrador en sus notas. Nada se envía solo.
+
+La IA recibe la noticia (con la nota completa), la acción y mis notas si viene de una
+ficha, y el contexto de Forax con el registro de obras (resumen, clientes que repiten y las
+70 obras más recientes), para que cite una obra real y no invente. Las reglas de estilo
+(español de Chile, sin voseo, corto, sin frases hechas, texto plano) están en `lib/ia.ts`.
+
+| Variable de Railway | Para qué |
+| --- | --- |
+| `ANTHROPIC_API_KEY` | Clave de la API de Anthropic (console.anthropic.com). Sin ella la caja avisa que falta conectar la IA |
+| `IA_MODELO` | Opcional. Por defecto `claude-opus-5-5` |
+
+Cada borrador cuesta del orden de 1 a 2 centavos de dólar (unos 4.000 tokens de entrada y
+400 de salida). Hay un freno de 40 pedidos por hora.
+
 **Cómo lee los archivos.** Los PDF se leen con `unpdf` (arma los párrafos según el tamaño
 de la letra, así el titular no se pega con la bajada). Las fotos se leen con OCR en
 español (`tesseract.js`, con el idioma incluido en `node_modules/@tesseract.js-data/spa`;

@@ -40,6 +40,20 @@ export async function radar(cuerpo: Record<string, unknown>): Promise<RespuestaR
   }
 }
 
+/** Borrador de la IA sobre una noticia (y su acción, si viene de una). */
+export async function pedirIA(cuerpo: { tarea: string; novedad: string; accion?: string; pedido?: string; anterior?: string }): Promise<{ texto?: string; error?: string }> {
+  try {
+    const r = await fetch('/api/intranet/radar/ia/', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(cuerpo),
+    });
+    return (await leer(r)) as { texto?: string; error?: string };
+  } catch {
+    return { error: 'Sin conexión. Revisa internet e intenta de nuevo.' };
+  }
+}
+
 /** Noticia en PDF o foto (una o varias capturas), con texto o enlace opcional. */
 export async function subirNoticia(archivos: File[], texto: string, accion?: string): Promise<RespuestaRadar> {
   const form = new FormData();

@@ -20,6 +20,8 @@ PRUEBAS = os.environ.get('IMAGENES', 'scripts/prueba')
 PDF = os.path.join(PRUEBAS, 'nota-df.pdf')
 CAPTURAS = [os.path.join(PRUEBAS, 'captura-df-1.png'), os.path.join(PRUEBAS, 'captura-df-2.png')]
 TITULO_DF = 'Cannon Home acelera su expansión y apunta a 70 tiendas en 18 meses'
+# Registro de pedidos de la IA simulada (scripts/prueba/ia_simulada.py). Vacío: el servidor corre sin IA.
+IA_PEDIDOS = os.environ.get('IA_PEDIDOS', '')
 # Página de prueba con etiquetas og: (python3 -m http.server 8765 -d scripts/prueba; el servidor necesita RADAR_PERMITIR_LOCAL=1)
 NOTA = os.environ.get('NOTA', '')
 TEXTO_NOTA = (
@@ -49,6 +51,13 @@ def adjuntos_en_disco():
     return sorted(os.listdir(d)) if os.path.isdir(d) else []
 
 
+def pedidos_ia():
+    if not IA_PEDIDOS or not os.path.exists(IA_PEDIDOS):
+        return []
+    with open(IA_PEDIDOS, encoding='utf-8') as f:
+        return [json.loads(l) for l in f if l.strip()]
+
+
 def accion_de(id_):
     return next(x for x in disco()['acciones'] if x['id'] == id_)
 
@@ -68,7 +77,7 @@ async def main():
     async with async_playwright() as p:
         chrome = os.environ.get('CHROME')
         b = await p.chromium.launch(**({'executable_path': chrome} if chrome else {}), args=['--no-sandbox'])
-        ctx = await b.new_context(viewport={'width': 1280, 'height': 900}, locale='es-CL', timezone_id='America/Santiago')
+        ctx = await b.new_context(viewport={'width': 1280, 'height': 900}, locale='es-CL', timezone_id='America/Santiago', permissions=['clipboard-read', 'clipboard-write'])
         pg = await ctx.new_page()
         errores = []
         pg.on('pageerror', lambda e: errores.append(str(e)))
@@ -418,6 +427,74 @@ async def main():
         await guardado(pg)
         chk(not any(x in adjuntos_en_disco() for x in archivos_fotos), 'borrar la novedad borra sus fotos')
 
+        # 17g. pedirle a la IA bajo una noticia y desde la ficha de una acción
+        n_ia = disco()['novedades'][0]
+        await pg.locator(f'#n-{n_ia["id"]} [data-ia-abrir="{n_ia["id"]}"]').click()
+        caja_ia = pg.locator(f'#n-{n_ia["id"]} [data-ia="{n_ia["id"]}"]')
+        if IA_PEDIDOS:
+            antes_ia = len(pedidos_ia())
+            await caja_ia.locator('button:has-text("Mensaje LinkedIn")').click()
+            borrador = caja_ia.locator('textarea[aria-label="Borrador de la IA"]')
+            await borrador.wait_for(timeout=30000)
+            valor = await borrador.input_value()
+            chk(valor.startswith('Invitación:') and '**' not in valor, f'IA: muestra el borrador de LinkedIn, sin markdown ({valor[:40]!r})')
+            p_ia = pedidos_ia()[antes_ia]
+            cuerpo_ia = p_ia['cuerpo']
+            chk(p_ia['ruta'] == '/v1/messages' and p_ia['clave'] == 'clave-de-prueba' and p_ia['version'] == '2023-06-01', 'IA: llama a la API de Anthropic con la clave de Railway')
+            chk(cuerpo_ia['model'] == 'claude-opus-5-5', f'IA: usa Claude Opus 5.5 ({cuerpo_ia["model"]})')
+            chk('Español de Chile' in cuerpo_ia['system'] and 'No inventes datos' in cuerpo_ia['system'], 'IA: reglas de estilo (Chile, sin voseo) y de no inventar')
+            chk('Registro: 159 obras' in cuerpo_ia['system'] and 'Obras más recientes' in cuerpo_ia['system'], 'IA: recibe el registro de obras de Forax para citar una real')
+            chk(n_ia['titulo'] in cuerpo_ia['messages'][0]['content'] and 'Invitación:' in cuerpo_ia['messages'][0]['content'], 'IA: recibe la noticia y la tarea')
+            await caja_ia.locator('button:has-text("Copiar invitación")').click()
+            copiado = await pg.evaluate('navigator.clipboard.readText()')
+            chk(copiado.startswith('Hola [nombre]') and 'Mensaje:' not in copiado and 'Invitación:' not in copiado, f'IA: copia la invitación sola, para pegarla en LinkedIn ({copiado[:30]!r})')
+            await caja_ia.locator('button:has-text("Copiar mensaje")').click()
+            copiado = await pg.evaluate('navigator.clipboard.readText()')
+            chk(copiado.startswith('Gracias por aceptar') and await caja_ia.locator('text=Mensaje copiado').count() == 1, 'IA: copia el mensaje aparte')
+            await borrador.fill(valor + '\nPD: corregido a mano.')
+            await caja_ia.locator('button:has-text("Crear acción con esto")').click()
+            await guardado(pg)
+            nueva_ia = next(x for x in disco()['acciones'] if x['texto'] == f'Mensaje LinkedIn: {n_ia["empresa"] or n_ia["titulo"]}'[:300])
+            chk(nueva_ia['tipo'] == 'Escribir' and nueva_ia['novedades'] == [n_ia['id']] and 'PD: corregido a mano.' in nueva_ia['notas'], 'IA: crea la acción con el borrador corregido en sus notas')
+
+            await abrir(pg, acc['id'])
+            ficha = pg.locator(f'#ficha-{acc["id"]}')
+            notas = ficha.locator('textarea[aria-label="Mis notas"]')
+            await notas.fill('Gerenta de expansión: Carla. Abren 13 tiendas en regiones.')
+            await notas.blur()
+            await guardado(pg)
+            id_nv = accion_de(acc['id'])['novedades'][0]
+            await ficha.locator(f'[data-ia-abrir="{id_nv}"]').click()
+            caja2 = ficha.locator(f'[data-ia="{id_nv}"]')
+            antes_ia = len(pedidos_ia())
+            await caja2.locator('button:has-text("Mail en frío")').click()
+            await caja2.locator('textarea[aria-label="Borrador de la IA"]').wait_for(timeout=30000)
+            contenido = pedidos_ia()[antes_ia]['cuerpo']['messages'][0]['content']
+            chk('Gerenta de expansión: Carla' in contenido and 'Escribirle al gerente por la nota' in contenido, 'IA desde la ficha: recibe la acción y mis notas')
+            await caja2.locator('button:has-text("Guardar en mis notas")').click()
+            await guardado(pg)
+            nt = accion_de(acc['id'])['notas']
+            chk(nt.startswith('Gerenta de expansión: Carla.') and 'Mail en frío (' in nt and 'Asunto: Sus próximas aperturas' in nt, 'IA: guarda el borrador al final de mis notas')
+            antes_ia = len(pedidos_ia())
+            await caja2.locator('button:has-text("Otra versión")').click()
+            for _ in range(100):
+                if len(pedidos_ia()) > antes_ia:
+                    break
+                await pg.wait_for_timeout(200)
+            await caja2.locator('textarea[aria-label="Borrador de la IA"]').wait_for(timeout=30000)
+            chk(len(pedidos_ia()) > antes_ia and 'Escribe una versión distinta' in pedidos_ia()[-1]['cuerpo']['messages'][0]['content'], 'IA: Otra versión pide un borrador distinto')
+            await caja2.locator('input[aria-label="Pedido a la IA"]').fill('Escríbelo como WhatsApp corto')
+            await caja2.locator('button:has-text("Pedir")').click()
+            await pg.wait_for_function("sel => document.querySelector(sel)?.value.startsWith('Borrador simulado')", arg=f'#ficha-{acc["id"]} [data-ia="{id_nv}"] textarea', timeout=30000)
+            chk('Escríbelo como WhatsApp corto' in pedidos_ia()[-1]['cuerpo']['messages'][0]['content'], 'IA: acepta un pedido libre')
+            r = await pg.request.post(B + '/api/intranet/radar/ia/', data={'tarea': 'cualquiera', 'novedad': id_nv})
+            r2 = await pg.request.post(B + '/api/intranet/radar/ia/', data={'tarea': 'mail', 'novedad': 'no-existe'})
+            chk(r.status == 400 and r2.status == 400, f'IA: rechaza tareas y noticias que no existen ({r.status}, {r2.status})')
+        else:
+            chk(await caja_ia.locator('text=Falta conectar la IA').count() == 1 and await caja_ia.locator('button:has-text("Mensaje LinkedIn")').is_disabled(), 'sin clave: la caja avisa que falta conectar la IA')
+            r = await pg.request.post(B + '/api/intranet/radar/ia/', data={'tarea': 'mail', 'novedad': n_ia['id']})
+            chk(r.status == 503 and 'ANTHROPIC_API_KEY' in (await r.json())['error'], f'sin clave: la API lo dice claro ({r.status})')
+
         # 18. seguridad y sitio público
         r = await pg.request.post(B + '/api/intranet/radar/', data={'op': 'crearNovedad'}, headers={'Origin': 'https://otro-sitio.com'})
         chk(r.status == 403, f'pedido desde otro sitio rechazado ({r.status})')
@@ -451,6 +528,8 @@ async def main():
         chk(r.status == 401, f'después de salir la API pide sesión ({r.status})')
         r = await pg.request.get(B + url_pdf)
         chk(r.status == 401, f'sin sesión los PDF y fotos no se abren ({r.status})')
+        r = await pg.request.post(B + '/api/intranet/radar/ia/', data={'tarea': 'mail', 'novedad': n_ia['id']})
+        chk(r.status == 401, f'sin sesión la IA no responde ({r.status})')
         chk(not errores, f'sin errores de JavaScript ({errores})')
         await b.close()
 
