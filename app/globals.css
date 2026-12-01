@@ -116,6 +116,9 @@ p {
   .menu-principal a {
     @apply border-b-2 border-transparent pb-3 pt-1 text-lg text-gris transition-colors hover:text-tinta;
   }
+  .aviso-menu {
+    @apply ml-2 inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-full bg-[#B42318] px-1.5 align-[2px] text-xs font-medium text-white;
+  }
   .menu-principal a[aria-current='page'] {
     @apply border-azul font-medium text-tinta;
   }
@@ -127,6 +130,36 @@ p {
   }
   .menu-secundario a[aria-current='page'] {
     @apply border-tinta bg-tinta text-white;
+  }
+
+  /* Radar: campos que se editan en el lugar, como en Notion. */
+  .campo-linea {
+    @apply -mx-1.5 block w-[calc(100%+0.75rem)] min-w-0 rounded-[3px] border border-transparent bg-transparent px-1.5 py-1 text-tinta transition-colors placeholder:text-gris/50 hover:bg-niebla focus:border-linea focus:bg-white focus:outline-none;
+  }
+  textarea.campo-linea {
+    resize: none;
+    overflow: hidden;
+  }
+  .pildora {
+    @apply inline-flex items-center whitespace-nowrap rounded-[3px] text-xs font-medium leading-6;
+  }
+  .pildora select {
+    @apply cursor-pointer appearance-none bg-transparent py-0 pl-2 pr-6 focus:outline-none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='8' height='5' viewBox='0 0 8 5'%3E%3Cpath d='M1 1l3 3 3-3' fill='none' stroke='%234A5462' stroke-width='1.3'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.45rem center;
+  }
+  .pildora:focus-within {
+    @apply ring-2 ring-azul/40;
+  }
+  .btn-borrar {
+    @apply inline-flex items-center justify-center rounded-[3px] px-2 py-1 text-sm text-gris transition-colors hover:bg-[#FEF3F2] hover:text-[#B42318];
+  }
+  .chip {
+    @apply rounded-[3px] px-2.5 py-1 text-sm text-gris transition-colors hover:bg-niebla hover:text-tinta;
+  }
+  .chip[aria-pressed='true'] {
+    @apply bg-tinta text-white hover:bg-tinta hover:text-white;
   }
 }
 

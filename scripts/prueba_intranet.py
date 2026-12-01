@@ -294,8 +294,8 @@ async def main():
 
         # 15. marketing y rutas viejas
         await pg.click('nav[aria-label=Intranet] a:has-text("Marketing")')
-        await pg.wait_for_url('**/intranet/marketing/')
-        chk(await pg.locator('a:has-text("Abrir el radar")').get_attribute('href') == 'https://claude.ai/artifact/GAtytVond32Kdt5yNQnGsb', 'Marketing abre la planilla del radar')
+        await pg.wait_for_url('**/intranet/radar/')
+        chk(await pg.locator('h1:has-text("Radar comercial")').count() == 1, 'Marketing abre el radar comercial')
         chk(await pg.locator('nav[aria-label=Intranet] a[aria-current=page]:has-text("Marketing")').count() == 1, 'el menú marca Marketing')
         await pg.goto(B + f'/intranet/obras/{slug}/')
         chk(pg.url.endswith(f'/intranet/web/fichas/{slug}/'), 'los links viejos de la intranet redirigen')

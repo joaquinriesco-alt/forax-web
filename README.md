@@ -16,7 +16,9 @@ edita en `/intranet`, así que lo que cambias se ve al instante.
 | Servicios | `/servicios/` y 3 páginas | Oficinas, sucursales bancarias, locales comerciales |
 | Quiénes somos | `/quienes-somos/` | Historia, cifras, cinta de logos, proceso |
 | Contacto | `/contacto/` | WhatsApp, correo, reunión |
-| **Int## Intranet
+| **Intranet** | `/intranet/` | Con clave. Menús Web y Marketing (radar comercial). Ver abajo |
+
+## Intranet
 
 Entra en `/intranet/` con la clave (variable `ADMIN_PASSWORD`). Tiene dos menús.
 
@@ -30,7 +32,7 @@ Entra en `/intranet/` con la clave (variable `ADMIN_PASSWORD`). Tiene dos menús
 | Portada | Elige de 2 a 10 fotos de las fichas y su orden. En el inicio pasan con un fundido cada 6 segundos, con pausa, y no se mueven solas si el sistema pide menos movimiento |
 | Logos | Nombre, cliente del registro (opcional) e imagen. Se convierten solos a gris y quedan primeros en la cinta. Flechas, Ocultar, Borrar |
 
-**Marketing**: el radar comercial (por ahora abre la planilla "Radares comerciales Forax").
+**Marketing**: el radar comercial (`/intranet/radar/`), explicado más abajo.
 
 Una obra con ficha no se puede sacar del registro: primero se borra la ficha. Borrar pide
 confirmar con un segundo clic. Cada cambio guarda una copia del estado anterior en
@@ -40,7 +42,37 @@ Al subir una foto se gira según el teléfono, se borran sus datos EXIF (incluid
 ubicación) y se guardan: tamaños para la web, la imagen para compartir el link y una
 versión 4:5 lista para LinkedIn e Instagram (`posts/`).
 
-4:5 lista para LinkedIn e Instagram (`posts/`).
+### Radar comercial (`/intranet/radar/`)
+
+Una página tipo Notion con dos partes: arriba las **novedades** que traen los radares
+(expansión de empresas, brokers, permisos municipales, arquitectos) y abajo las
+**acciones** por hacer (llamar, escribir, contactar, reunión, buscar, revisar).
+
+| Qué | Cómo |
+| --- | --- |
+| Editar cualquier texto | Clic y escribir. Se guarda solo al dejar de escribir, al salir del campo o con Enter. Escape deshace |
+| Radar, fit y tipo | Las etiquetas de color son menús: clic para cambiar |
+| Filtrar novedades | Por radar (Todas, Expansión, Brokers, Permisos, Arquitectos) y por estado (Activas, Por revisar, Descartadas) |
+| Crear una acción desde una novedad | **+ Acción** en la novedad. Queda ligada y la novedad pasa a revisada |
+| Acción nueva suelta | Escribirla en la última fila y Enter |
+| Marcar hecha | El cuadro de la izquierda. Pasa a **acciones hechas**, abajo; se puede desmarcar |
+| Para cuándo | Las vencidas se ven en rojo y suben primeras |
+
+Se guarda en `DATA_DIR/radar.json`, con una copia de cada versión en
+`DATA_DIR/historial-radar/` (las últimas 100). Respaldar la carpeta de datos respalda
+también el radar.
+
+**Radar inicial.** El repositorio es público, así que el listado de prospectos va cifrado
+en `content/radar-semilla.enc`. La clave está solo en la variable `RADAR_CLAVE` de Railway.
+La primera vez que arranca sin `radar.json`, la intranet lo descifra y lo usa como radar
+inicial; después ya no lo vuelve a leer. Para cambiar el radar inicial:
+
+```
+node scripts/radar_semilla.mjs radar-semilla.json   # escribe el .enc e imprime la clave nueva
+```
+
+y poner esa clave en `RADAR_CLAVE`. Los archivos `radar-semilla*.json` (sin cifrar) están
+en `.gitignore`.
 
 ### Seguridad
 
