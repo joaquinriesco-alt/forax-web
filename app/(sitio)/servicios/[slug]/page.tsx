@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { notFound } from 'next/navigation';
 import { clientesDe, enumerar, miles, resumen, servicios } from '@/lib/obras';
 import { destacadas, logosVisibles, registroReciente } from '@/lib/contenido';
-import { TarjetaObra } from '@/components/TarjetaObra';
+import { GrillaObras } from '@/components/GrillaObras';
 import { Logos } from '@/components/Logos';
 import { BandaRegistro } from '@/components/BandaRegistro';
 import { Proceso } from '@/components/Proceso';
@@ -91,10 +91,8 @@ export default function PaginaServicio({ params }: { params: { slug: string } })
         <section className="border-t border-linea">
           <div className="pagina seccion">
             <h2 className="t-titulo">Obras con fotos</h2>
-            <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-8 lg:grid-cols-3">
-              {conFotos.map((d) => (
-                <TarjetaObra key={d.slug} obra={d} sizes="(min-width: 1024px) 380px, 50vw" />
-              ))}
+            <div className="mt-8 md:mt-10">
+              <GrillaObras obras={conFotos} carrusel />
             </div>
           </div>
         </section>

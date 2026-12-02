@@ -9,8 +9,8 @@ export function Footer() {
   const s = datosSitio();
   return (
     <footer className="no-print border-t border-linea bg-niebla">
-      <div className="pagina grid gap-10 py-14 md:grid-cols-12">
-        <div className="md:col-span-5">
+      <div className="pagina grid grid-cols-2 gap-x-6 gap-y-10 py-12 md:grid-cols-12 md:py-14">
+        <div className="col-span-2 md:col-span-5">
           <Marca logo={logoActual()} />
           <p className="mt-4 max-w-sm text-gris">
             Constructora de habilitaciones. {totales.obras} obras entregadas desde {SITIO.fundacion} en oficinas,
@@ -54,7 +54,7 @@ export function Footer() {
           </ul>
         </nav>
 
-        <div className="md:col-span-3">
+        <div className="col-span-2 md:col-span-3">
           <h2 className="text-sm font-medium text-gris">Contacto</h2>
           <ul className="mt-3 space-y-2">
             <li>

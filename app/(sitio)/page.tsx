@@ -5,7 +5,7 @@ import { SITIO } from '@/lib/site';
 import { PortadaRotativa, type Diapositiva } from '@/components/PortadaRotativa';
 import { CintaLogos } from '@/components/Logos';
 import { Resumen } from '@/components/Resumen';
-import { TarjetaObra } from '@/components/TarjetaObra';
+import { GrillaObras } from '@/components/GrillaObras';
 import { BandaRegistro } from '@/components/BandaRegistro';
 import { Conversemos } from '@/components/Conversemos';
 
@@ -35,11 +35,11 @@ export default function Inicio() {
             Habilitamos oficinas, sucursales bancarias y locales comerciales. Desde {SITIO.fundacion} hemos entregado{' '}
             {totales.obras} obras para bancos, estudios de abogados y marcas de retail en Chile.
           </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-7 gap-y-4">
+          <div className="mt-8 flex flex-col items-stretch gap-4 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-7">
             <Link href="/contacto/" className="boton">
               Conversemos tu proyecto
             </Link>
-            <Link href="/obras/" className="enlace">
+            <Link href="/obras/" className="enlace self-center sm:self-auto">
               Ver las obras
             </Link>
           </div>
@@ -52,8 +52,8 @@ export default function Inicio() {
       </section>
 
       <section className="border-t border-linea" aria-labelledby="clientes">
-        <div className="py-12 md:py-16">
-          <h2 id="clientes" className="pagina mb-10 text-center text-gris">
+        <div className="py-9 md:py-16">
+          <h2 id="clientes" className="pagina mb-6 text-center text-sm text-gris md:mb-10 md:text-base">
             Empresas que han construido con FORAX
           </h2>
           <CintaLogos lista={logos} />
@@ -70,10 +70,8 @@ export default function Inicio() {
               Ver todas las obras
             </Link>
           </div>
-          <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-8 lg:grid-cols-3">
-            {destacadas.slice(0, 6).map((o) => (
-              <TarjetaObra key={o.slug} obra={o} sizes="(min-width: 1024px) 380px, 50vw" />
-            ))}
+          <div className="mt-8 md:mt-10">
+            <GrillaObras obras={destacadas.slice(0, 6)} carrusel />
           </div>
         </div>
       </section>

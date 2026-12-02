@@ -5,7 +5,7 @@ import { enumerar, fotoSrc, logoSrc, miles, ogSrc, plazoTexto } from '@/lib/obra
 import { destacada, destacadas, logosVisibles, registro } from '@/lib/contenido';
 import { SITIO } from '@/lib/site';
 import { Foto } from '@/components/Foto';
-import { TarjetaObra } from '@/components/TarjetaObra';
+import { GrillaObras } from '@/components/GrillaObras';
 import { Conversemos } from '@/components/Conversemos';
 
 function periodo(anios: number[]) {
@@ -169,10 +169,8 @@ export default function PaginaObra({ params }: { params: { slug: string } }) {
         <section className="border-t border-linea">
           <div className="pagina seccion">
             <h2 className="t-titulo">Otras obras de {o.tipo.toLowerCase()}</h2>
-            <div className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-8 lg:grid-cols-3">
-              {otras.map((d) => (
-                <TarjetaObra key={d.slug} obra={d} sizes="(min-width: 1024px) 380px, 50vw" />
-              ))}
+            <div className="mt-8 md:mt-10">
+              <GrillaObras obras={otras} carrusel />
             </div>
           </div>
         </section>

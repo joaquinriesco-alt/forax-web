@@ -74,7 +74,7 @@ p {
   }
 
   .seccion {
-    @apply py-16 md:py-24;
+    @apply py-12 md:py-24;
   }
 }
 
@@ -228,6 +228,25 @@ p {
     padding: 0 2.5rem;
   }
 }
+/* En celular los logos van al 70 %: así caben 3 a la vista y no se ven gigantes. */
+@media (max-width: 767px) {
+  .cinta-pista li {
+    height: 2.75rem;
+    padding: 0 1.25rem;
+  }
+  .cinta-pista img[style] {
+    width: calc(var(--w) * 0.7);
+    height: auto;
+  }
+}
+
+/* Fila que se desliza con el dedo, sin barra visible */
+.sin-barra {
+  scrollbar-width: none;
+}
+.sin-barra::-webkit-scrollbar {
+  display: none;
+}
 .cinta:hover .cinta-pista {
   animation-play-state: paused;
 }
@@ -265,20 +284,21 @@ p {
 
 /* Cifras grandes del inicio (bajo los logos) */
 .cifras-grandes {
-  @apply grid gap-y-12 md:grid-cols-3 md:gap-x-8;
+  @apply grid border-b border-linea md:grid-cols-3 md:gap-x-8 md:border-0;
 }
+/* En celular, una fila por cifra: número a la izquierda, rótulo a la derecha */
 .cifras-grandes > div {
-  @apply flex flex-col-reverse items-center;
+  @apply flex flex-row-reverse items-center justify-between gap-4 border-t border-linea py-4 text-left md:flex-col-reverse md:justify-start md:border-0 md:py-0 md:text-center;
 }
 .cifras-grandes dd {
-  font-size: clamp(3.25rem, 7.4vw, 5.75rem);
+  font-size: clamp(2.5rem, 7.4vw, 5.75rem);
   font-weight: 700;
   line-height: 1;
   letter-spacing: -0.035em;
   font-variant-numeric: tabular-nums;
 }
 .cifras-grandes dt {
-  @apply mt-4 text-sm font-medium uppercase text-gris;
+  @apply text-right text-xs font-medium uppercase text-gris md:mt-4 md:text-center md:text-sm;
   letter-spacing: 0.08em;
 }
 

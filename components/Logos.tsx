@@ -25,7 +25,14 @@ export function CintaLogos({ lista }: { lista: Logo[] }) {
           return (
             <li key={`${l.slug}-${i}`} aria-hidden={copia || undefined}>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={logoSrc(l)} width={l.w} height={l.h} alt={copia ? '' : l.nombre} decoding="async" />
+              <img
+                src={logoSrc(l)}
+                width={l.w}
+                height={l.h}
+                alt={copia ? '' : l.nombre}
+                decoding="async"
+                style={{ '--w': `${l.w}px` } as React.CSSProperties}
+              />
             </li>
           );
         })}

@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { miles } from '@/lib/obras';
 import { destacadas as leerDestacadas, totales as leerTotales } from '@/lib/contenido';
-import { TarjetaObra } from '@/components/TarjetaObra';
+import { GrillaObras } from '@/components/GrillaObras';
 import { BandaRegistro } from '@/components/BandaRegistro';
 import { Conversemos } from '@/components/Conversemos';
 
@@ -28,11 +28,7 @@ export default function Obras() {
       </section>
 
       <section className="pagina pb-16 md:pb-24">
-        <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:gap-x-8 lg:grid-cols-3">
-          {destacadas.map((o) => (
-            <TarjetaObra key={o.slug} obra={o} sizes="(min-width: 1024px) 380px, 50vw" />
-          ))}
-        </div>
+        <GrillaObras obras={destacadas} />
       </section>
 
       <BandaRegistro />
