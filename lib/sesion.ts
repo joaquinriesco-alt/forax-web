@@ -17,9 +17,13 @@ export function claveConfigurada(): boolean {
 
 const sha = (s: string) => crypto.createHash('sha256').update(s).digest();
 
+// Se ignoran espacios al principio y al final (el teclado del celular o un gestor de
+// claves a veces agrega uno) y se normalizan los acentos.
+const limpia = (s: string) => s.normalize('NFC').trim();
+
 export function claveCorrecta(intento: string): boolean {
   if (!claveConfigurada()) return false;
-  return crypto.timingSafeEqual(sha(intento), sha(clave()));
+  return crypto.timingSafeEqual(sha(limpia(intento)), sha(limpia(clave())));
 }
 
 function firma(texto: string): string {

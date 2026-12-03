@@ -6,6 +6,7 @@ import { Aviso } from './ui';
 export function FormEntrar({ configurada }: { configurada: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const [ver, setVer] = useState(false);
 
   async function entrar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -38,17 +39,34 @@ export function FormEntrar({ configurada }: { configurada: boolean }) {
 
   return (
     <form onSubmit={entrar} className="space-y-5">
-      <label className="block">
-        <span className="text-sm text-gris">Clave</span>
-        <input
-          name="clave"
-          type="password"
-          autoComplete="current-password"
-          required
-          autoFocus
-          className="campo mt-1"
-        />
-      </label>
+      <div>
+        <label htmlFor="clave" className="text-sm text-gris">
+          Clave
+        </label>
+        <div className="relative mt-1">
+          <input
+            id="clave"
+            name="clave"
+            type={ver ? 'text' : 'password'}
+            autoComplete="current-password"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
+            required
+            autoFocus
+            className="campo pr-24"
+          />
+          <button
+            type="button"
+            onClick={() => setVer((v) => !v)}
+            aria-pressed={ver}
+            aria-controls="clave"
+            className="absolute inset-y-0 right-0 px-4 text-sm text-azul"
+          >
+            {ver ? 'Ocultar' : 'Mostrar'}
+          </button>
+        </div>
+      </div>
       <Aviso texto={error} />
       <button type="submit" disabled={enviando} className="boton w-full">
         {enviando ? 'Entrando…' : 'Entrar'}

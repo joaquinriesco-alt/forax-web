@@ -14,7 +14,7 @@ export async function POST(req: Request) {
   const { clave } = (await req.json().catch(() => ({}))) as { clave?: string };
   if (typeof clave !== 'string' || !claveCorrecta(clave)) {
     registrarFallo(ip);
-    return NextResponse.json({ error: 'Clave incorrecta.' }, { status: 401 });
+    return NextResponse.json({ error: 'Clave incorrecta. Toca Mostrar para revisar lo que quedó escrito.' }, { status: 401 });
   }
   limpiarFallos(ip);
   const res = NextResponse.json({ ok: true });
